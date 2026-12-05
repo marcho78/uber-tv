@@ -317,7 +317,7 @@ Item {
         anchors.fill: parent
         z: 3
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (guide.reception !== "off") guide.watching = true
+        onClicked: if (!guide.managing && guide.channels.length) guide.watch(guide.row)
       }
     }
   }

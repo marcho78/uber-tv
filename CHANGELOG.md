@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Clicking the live preview box now calls `guide.watch(guide.row)` instead of flipping `guide.watching = true` directly.** Fixes wrong-channel jumps during the 600 ms preview debounce, dead clicks on locked or 2nd-stream-prompted channels, and skipped timeshift/banner initialization in `ui/InfoPanel.qml` and `ui/ChannelTable.qml`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

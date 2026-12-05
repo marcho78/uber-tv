@@ -83,6 +83,15 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // clicking the live preview box goes through guide.watch(guide.row) (respecting locks, 2nd-stream prompts, timeshift, and debounce)
+  for (const f of ["ui/InfoPanel.qml", "ui/ChannelTable.qml"]) {
+    const s = read(f)
+    assert.ok(!/onClicked:\s*if\s*\(guide\.reception\s*!==\s*"off"\)\s*guide\.watching\s*=\s*true/.test(s),
+      f + " does not bypass guide.watch() by setting guide.watching = true directly")
+    assert.match(s, /onClicked:\s*if\s*\(!guide\.managing && guide\.channels\.length\)\s*guide\.watch\(guide\.row\)/,
+      f + " preview click calls guide.watch(guide.row)")
+  }
 }
 
 console.log("playback: ok")
