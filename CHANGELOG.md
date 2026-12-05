@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Keyboard navigation now works in the "Turn on third-party apps?" (`unknownOn`) confirmation dialog.** Previously `GuideKeys.qml` omitted `"unknownOn"`, leaking arrow/Enter/Esc keypresses to the Settings screen underneath.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
