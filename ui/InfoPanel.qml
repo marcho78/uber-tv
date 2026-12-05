@@ -86,7 +86,7 @@ Box {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (guide.reception !== "off") guide.watching = true
+        onClicked: if (!guide.managing && guide.channels.length) guide.watch(guide.row)
       }
     }
 
