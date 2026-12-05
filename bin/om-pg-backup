@@ -267,7 +267,7 @@ def staged_json(path, cap):
 
 def unpack(archive, staging):
     """The backup's parts, checked as they're read, written into staging."""
-    seen, total, manifest = 0, 0, None
+    seen, files, total, manifest = 0, 0, 0, None
     fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
     with os.fdopen(fd, "rb") as raw:
         if not stat.S_ISREG(os.fstat(raw.fileno()).st_mode):
@@ -279,11 +279,13 @@ def unpack(archive, staging):
                     if m is None:
                         break
                     seen += 1
-                    if seen > MAX_ENTRIES:
+                    if seen > MAX_ENTRIES + 1:
                         raise Refused("the backup holds too many files")
                     if not m.isreg():
                         raise Refused("the backup holds something that isn't a file")
                     if m.name == MANIFEST:
+                        if manifest is not None:
+                            raise Refused("that isn't an Uber TV backup")
                         if m.size > 64 << 10:
                             raise Refused("that isn't an Uber TV backup")
                         try:
@@ -291,6 +293,9 @@ def unpack(archive, staging):
                         except (ValueError, UnicodeDecodeError):
                             raise Refused("that isn't an Uber TV backup")
                         continue
+                    files += 1
+                    if files > MAX_ENTRIES:
+                        raise Refused("the backup holds too many files")
                     rel = m.name[len("config/"):] if m.name.startswith("config/") else ""
                     cap = limit(rel)
                     if cap is None:
