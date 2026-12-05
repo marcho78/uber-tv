@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **EPG refresh no longer crashes with `KeyError: 'shows'` if a first-ever fetch times out.** `bin/om-pg-epg` returned `{}` when no previous `epg.json` existed, causing the timeout fallback to crash before writing results.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

@@ -246,6 +246,15 @@ check("out of time: the shows from last time stay", data["shows"].get("http://ip
 check("out of time: when it ran is written, so the next try is the usual one", data["fetched"] > 1)
 check("out of time: no download left behind", not [n for n in os.listdir(folder) if n.endswith(".download")])
 
+saved = epg.RUN_SECONDS
+epg.RUN_SECONDS = -1
+try:
+    lines, data, out, folder = run([good], old=None)
+finally:
+    epg.RUN_SECONDS = saved
+check("out of time on a first fetch (no previous epg.json) does not crash",
+      data["shows"] == {} and data["sources"][0]["error"] == "took too long", data)
+
 big_old = dict(old, shows={"http://iptv.example/kept": [[START, START + 60, "x" * 2000, "", ""]]})
 saved, saved_old = epg.RUN_SECONDS, epg.MAX_OLD
 epg.RUN_SECONDS, epg.MAX_OLD = -1, 1024
