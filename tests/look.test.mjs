@@ -1064,6 +1064,38 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // changeSetting(-1) steps backward on every multi-choice Settings row
+  {
+    const cycle = new Function("list", "now", "d", block(guideSrc, "function cycle(list, now, d) {"))
+    const changeSetting = new Function("root", "AwakeRules", "SaverRules", "Shortcut", "DvrRules", "Ts", "Touch",
+      "screenSaverItem", "dvr", "d", "by", "space", block(guideSrc, "function changeSetting(d, by, space) {"))
+    const AwakeRules = { MODES: ["off", "playing", "open"], checked: m => m, next: m => AwakeRules.MODES[(AwakeRules.MODES.indexOf(m) + 1) % 3] }
+    const SaverRules = { AFTER: [1, 2, 5, 10, 15, 30], PICTURES: ["both", "omarchy", "folder"], EVERY: [10, 20, 30, 60], CLOCK: ["bottomRight", "bottomLeft", "topRight", "topLeft", "middle", "off"], next: (l, v) => l[(l.indexOf(v) + 1) % l.length] }
+    const Shortcut = { CHOICES: ["SUPER + ALT + T", "SUPER + ALT + V", "ALT + G", ""] }
+    const DvrRules = { KEEP_FREE: [2, 5, 8, 10, 20], QUALITIES: [1080, 720, 480], AT_ONCE: [1, 2, 3, 4], PADDINGS: [[0, 0], [1, 2], [2, 5]], next: (l, v) => l[(l.indexOf(v) + 1) % l.length] }
+    const Ts = { MINUTES: [0, 5, 30] }
+    const Touch = { SETTINGS: ["auto", "on", "off"] }
+    const byUser = {}
+    const saver = { settings: { after: 5, pictures: "omarchy", every: 20, clock: "bottomLeft" } }
+    const dvr = { settings: { keepFree: 5, quality: 720, atOnce: 2, padding: 1, timeshift: 5 }, set(p) { Object.assign(this.settings, p) } }
+    const root = {
+      byUser, settingsCursor: 0, settingsRows: [], awake: "playing", shortcut: "SUPER + ALT + V",
+      cycle, saveSettings() {}, setSaver(p) { Object.assign(saver.settings, p) },
+    }
+    const step = (key, d) => { root.settingsRows = [{ key, kind: "choice" }]; changeSetting(root, AwakeRules, SaverRules, Shortcut, DvrRules, Ts, Touch, saver, dvr, d, byUser) }
+    step("awake", -1); assert.equal(root.awake, "off", "awake steps backward")
+    step("saverAfter", -1); assert.equal(saver.settings.after, 2, "saverAfter steps backward")
+    step("saverPictures", -1); assert.equal(saver.settings.pictures, "both", "saverPictures steps backward")
+    step("saverEvery", -1); assert.equal(saver.settings.every, 10, "saverEvery steps backward")
+    step("saverClock", -1); assert.equal(saver.settings.clock, "bottomRight", "saverClock steps backward")
+    step("shortcut", -1); assert.equal(root.shortcut, "SUPER + ALT + T", "shortcut steps backward")
+    step("recKeepFree", -1); assert.equal(dvr.settings.keepFree, 2, "recKeepFree steps backward")
+    step("recQuality", -1); assert.equal(dvr.settings.quality, 1080, "recQuality steps backward")
+    step("recAtOnce", -1); assert.equal(dvr.settings.atOnce, 1, "recAtOnce steps backward")
+    step("recPadding", -1); assert.equal(dvr.settings.padding, 0, "recPadding steps backward")
+    step("recPadding", -1); assert.equal(dvr.settings.padding, 2, "recPadding wraps backward")
+    step("recPause", -1); assert.equal(dvr.settings.timeshift, 0, "recPause steps backward")
+  }
 }
 
 console.log("look: all good")
