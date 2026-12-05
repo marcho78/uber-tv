@@ -4688,6 +4688,8 @@ def do_app_revoke(publisher, app_id, version, reason):
         revoked.append({"version": version, "reason": reason})
         updated = max(int(time.time()), tip["release"]["updated"] + 1)
         entry = dict(tip["entry"], sha256=hashlib.sha256(tip["package"]).hexdigest(), size=len(tip["package"]))
+        if entry.get("kind") == "app":
+            entry["permissions"] = listed_asks(entry["permissions"])
         manifest = {"api": entry["api"]}
         release = release_document(entry, manifest, updated, tip["release"]["updates"], revoked)
         name = app_id + "-" + entry["version"] + "-" + str(updated)

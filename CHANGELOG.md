@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Convert normalized permissions back through `listed_asks()` in `om-pg-apps app-revoke` so revoking API 1-3 apps and API 4 apps with dual sign-in (`["code", "password"]`) succeeds instead of failing schema validation.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
