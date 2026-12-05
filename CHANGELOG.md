@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Grid show cells now respect channel-management mode (`guide.managing`): clicking or tapping marks the channel instead of watching, double-clicking does not start playback, and holding on touch does not open show choices.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
