@@ -456,7 +456,9 @@ def details(item):
         count = lib.get("ChildCount") or lib.get("RecursiveItemCount")
         return Detail(lib.get("Name") or "Library", subtitle=(str(count) + " items") if count else "",
                       text=lib.get("Overview") or "Enter opens it.", image=image(lib, "Primary", 480))
-    if kind == "series":
+    if kind == "person":
+        iid = rest
+    elif kind == "series":
         iid = rest
     elif kind == "season":
         iid = rest.split(":")[1] if ":" in rest else rest
@@ -490,7 +492,7 @@ def details(item):
         seasons = items_of(api("/Shows/%s/Seasons" % quote(sid), params={"userId": uid, "Fields": FIELDS}))
         if seasons:
             rows.append(Row("seasons", "Seasons", [card(dict(s, Type="Season", SeriesId=s.get("SeriesId") or sid)) for s in seasons]))
-    else:
+    elif t != "Person":
         if ud.get("PlaybackPositionTicks") and not ud.get("Played"):
             actions.append(Action("play:" + iid, "Resume from " + where(ud["PlaybackPositionTicks"]), "play"))
             actions.append(Action("start:" + iid, "From the beginning", "play"))

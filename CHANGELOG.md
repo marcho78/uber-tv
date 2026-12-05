@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Handle `person:` cast IDs in the bundled Jellyfin app's `details()` handler and omit `Play`/`Mark watched` actions for `Person` items so pressing `I` on a Cast member opens their details instead of failing with HTTP 400/404.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

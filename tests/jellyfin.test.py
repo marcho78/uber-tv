@@ -415,6 +415,9 @@ class Browsing(Base):
         self.assertEqual((row["id"], row["shape"], len(row["items"])), ("filmography", "poster", 11), "the ten movies and the show she's in")
         q = self.requests("/Users/u1/Items")[-1]["query"]
         self.assertEqual(q["PersonIds"], "p1")
+        person = await self.ok("details", {"item": cast["items"][0]["id"]}, kind="detail")
+        self.assertEqual(person["title"], "Ann Actor")
+        self.assertEqual(person["actions"], [], "a cast member's detail page has no Play or Mark watched actions")
 
     async def test_seasons_are_posters_and_episodes_wide(self):
         await self.runtime()
