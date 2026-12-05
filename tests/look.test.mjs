@@ -1064,6 +1064,27 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // AppView.liveUpdate uses a null-prototype map so row IDs like "constructor" are not overwritten by Object.prototype
+  {
+    const avSrc = readFileSync(new URL("../AppView.qml", import.meta.url), "utf8")
+    const liveUpdate = new Function("view", "Looks", "Nav", "id", "vid", "rows", block(avSrc, "function liveUpdate(id, vid, rows) {"))
+    const view = {
+      appId: "tv.example.f1",
+      stack: [{ result: 1, kind: "screen", sel: null, value: { title: "Live", rows: [
+        { id: "constructor", title: "Constructors", items: [{ id: "ferrari", title: "Ferrari" }] },
+        { id: "drivers", title: "Drivers", items: [{ id: "ham", title: "Hamilton" }] },
+      ] } }],
+      merged: (a, b) => Object.assign({}, a, b),
+      tokensIn: () => [],
+      envNow: () => ({}),
+      model: { lines: [] },
+      trim: () => {},
+    }
+    liveUpdate(view, { model: () => ({ lines: [] }) }, { normalize: () => null },
+               "tv.example.f1", 1, [{ id: "drivers", title: "Drivers", items: [{ id: "lec", title: "Leclerc" }] }])
+    assert.equal(view.stack[0].value.rows[0].id, "constructor", "constructor row preserved instead of overwritten with Object.prototype.constructor")
+    assert.equal(view.stack[0].value.rows[1].items[0].id, "lec", "updated row replaced")
+  }
 }
 
 console.log("look: all good")
