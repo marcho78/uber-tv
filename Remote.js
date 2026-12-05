@@ -569,7 +569,14 @@ function colorOf(v, roles) {
 function resolveStyle(s, roles, fonts) {
   var r = copy(s)
   if (s.fill !== undefined) r.fill = isObject(s.fill) ? { from: colorOf(s.fill.from, roles), to: colorOf(s.fill.to, roles), direction: s.fill.direction } : colorOf(s.fill, roles)
-  if (isObject(s.border)) r.border = { width: s.border.width || 0, color: colorOf(s.border.color, roles), sides: s.border.sides || "all" }
+  if (isObject(s.border)) {
+    var b = {}
+    if (s.border.width !== undefined) b.width = s.border.width
+    if (s.border.color !== undefined) b.color = colorOf(s.border.color, roles)
+    if (s.border.sides !== undefined) b.sides = s.border.sides
+    if (Object.keys(b).length) r.border = b
+    else delete r.border
+  }
   if (isObject(s.shadow)) r.shadow = { color: colorOf(s.shadow.color, roles), blur: s.shadow.blur, x: s.shadow.x, y: s.shadow.y }
   if (s.track !== undefined) r.track = colorOf(s.track, roles)
   if (s.knob !== undefined) r.knob = colorOf(s.knob, roles)

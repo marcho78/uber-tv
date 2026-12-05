@@ -239,6 +239,26 @@ const dropped = (given) => { const r = R.check(given); assert.ok(!r.error, r.err
   }
 }
 
+// ---- partial and invalid state border overrides preserve base border properties ----
+{
+  const checked = R.check({
+    id: "t-border", name: "Border Test",
+    layout: { portrait: [{ row: ["status", "power"], height: 10 }] },
+    elements: {
+      "key:on": { border: { color: "accent" } },
+      "key:pressed": { border: { width: 99 } },
+      "key:unavailable": { border: "none" }
+    }
+  })
+  const res = R.resolve(checked.template, {})
+  assert.equal(res.styles["statusItem:alert"].border.width, undefined, "built-in statusItem:alert does not overwrite statusItem border width with 0")
+  assert.equal(res.styles["statusItem:alert"].border.color, "#ff4d4d", "built-in statusItem:alert still resolves alert color")
+  assert.equal(res.styles["key:on"].border.width, undefined, "partial color override leaves base border width intact")
+  assert.equal(res.styles["key:on"].border.sides, undefined, "partial color override leaves base border sides intact")
+  assert.equal(res.styles["key:pressed"].border, undefined, "all-invalid border override does not overwrite base border")
+  assert.equal(res.styles["key:unavailable"].border.width, 0, "explicit border: none still resolves width: 0")
+}
+
 // ---- for agents ----
 {
   const c = R.controls()
