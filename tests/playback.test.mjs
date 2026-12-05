@@ -83,6 +83,23 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // VOD EndOfMedia records finished: true and must not be overwritten by leaveVod() via stopVod()
+  const eofStart = src.indexOf("mediaStatus === MediaPlayer.EndOfMedia && root.onAir && root.onAir.vod && root.started")
+  const eofBody = body(src, src.indexOf("{", eofStart))
+  const lvStart = src.indexOf("function leaveVod() {")
+  const lvBody = body(src, src.indexOf("{", lvStart))
+  const records = []
+  const library = {
+    record(v, pos, dur) { records.push({ pos, dur, finished: dur > 0 && pos >= dur - Math.min(90, dur * 0.05) }) },
+    flush() {}
+  }
+  const player = { duration: 3600000, position: 0 }
+  const root = { vod: { id: "movie-1" }, started: true, vodBarShown: true, vodPaused: false, onAir: { vod: true } }
+  root.leaveVod = () => new Function("root", "player", "library", lvBody)(root, player, library)
+  root.stopVod = () => { if (root.vod) root.leaveVod() }
+  new Function("root", "player", "library", eofBody)(root, player, library)
+  assert.equal(records.at(-1).finished, true, "EndOfMedia keeps finished: true after stopVod -> leaveVod")
 }
 
 console.log("playback: ok")

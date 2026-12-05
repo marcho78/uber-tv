@@ -8355,8 +8355,9 @@ Item {
         player.play()
         root.started = true
       } else if (mediaStatus === MediaPlayer.EndOfMedia && root.onAir && root.onAir.vod && root.started) {
-        // The end: it's finished; back to where you came from
+        // The end: it's finished; back to where you came from (clear started so leaveVod doesn't overwrite finished)
         if (root.vod) library.record(root.vod, player.duration / 1000, player.duration / 1000)
+        root.started = false
         root.stopVod()
       } else if (mediaStatus === MediaPlayer.LoadedMedia && root.reception === "tuning") {
         // Join the broadcast where it is now, not where it was when tuning

@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Finishing a movie or on-demand video now keeps its "Watched" status instead of being immediately overwritten back to unfinished.** Cleared `root.started` after `EndOfMedia` records completion so `stopVod()` -> `leaveVod()` does not re-record `player.position` (`0` or pre-end) over `finished: true`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
