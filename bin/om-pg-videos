@@ -121,6 +121,12 @@ def main():
             todo.append((path, entry))
     say({"folder": str(folder), "missing": False, "videos": videos})
 
+    # what's known of videos elsewhere (another folder you had) stays while they're there;
+    # fold them in before the mid-scan saves so an interrupted scan never wipes other folders
+    for key, k in known.items():
+        if key not in kept and isinstance(k, dict) and len(kept) < 6000 and os.path.isfile(key):
+            kept[key] = k
+
     # the newest first, so what you just recorded gets its picture soonest
     todo.sort(key=lambda t: -t[1]["mtime"])
     for n, (path, entry) in enumerate(todo):
@@ -132,10 +138,6 @@ def main():
         say({"path": str(path), "duration": entry["duration"], "thumb": entry["thumb"]})
         if n % 10 == 9:
             save(known_file, kept)
-    # what's known of videos elsewhere (another folder you had) stays while they're there
-    for key, k in known.items():
-        if key not in kept and isinstance(k, dict) and len(kept) < 6000 and os.path.isfile(key):
-            kept[key] = k
     save(known_file, kept)
 
     # pictures of videos that are gone
