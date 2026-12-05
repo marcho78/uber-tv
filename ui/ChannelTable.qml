@@ -404,7 +404,12 @@ Item {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: guide.cursorTime = Math.max(showRow.modelData.start, guide.now)
+            readonly property bool chosen: !!guide.selected && guide.selected.start === showRow.modelData.start
+            onClicked: function(mouse) {
+              if (guide.isFinger(mouse) && chosen && !guide.managing) { guide.watch(guide.row); return }
+              guide.cursorTime = Math.max(showRow.modelData.start, guide.now)
+            }
+            onDoubleClicked: if (!guide.managing) guide.watch(guide.row)
           }
         }
       }
