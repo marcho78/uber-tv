@@ -330,7 +330,7 @@ def check_headers(headers, kind):
             raise NetError("headers", "a request header isn't valid")
         if name.lower() in OWN_HEADERS:
             raise NetError("headers", "an app can't send the " + name + " header")
-        if any(c in value for c in "\r\n\0") or controls(value.replace("\t", "")) or len(value) > 8192:
+        if any(c in value for c in "\r\n\0") or controls(value.replace("\t", "")) or any(ord(c) > 255 for c in value) or len(value) > 8192:
             raise NetError("headers", "a request header's value isn't valid")
         total += len(name) + len(value)
         out.append((name, value))
@@ -533,10 +533,13 @@ async def exchange(url, method, headers, body, gate, kind, pin="", resolver=None
     if body or method in ("POST", "PUT", "PATCH"):
         lines.append("Content-Length: " + str(len(body or b"")))
     lines.extend(n + ": " + v for n, v in headers)
-    writer.write(("\r\n".join(lines) + "\r\n\r\n").encode("latin-1") + (body or b""))
     try:
+        writer.write(("\r\n".join(lines) + "\r\n\r\n").encode("latin-1") + (body or b""))
         await writer.drain()
         head = await reader.readuntil(b"\r\n\r\n")
+    except UnicodeEncodeError:
+        writer.close()
+        raise NetError("headers", "a request header's value isn't valid")
     except asyncio.LimitOverrunError:
         writer.close()
         raise NetError("http", "the reply's headers are too big")
@@ -605,8 +608,8 @@ async def request(rules, raw_url, method, headers, body, gate, pin="", resolver=
             observe(url, kind, method, res.status, len(body or b""), None)
         if not follow or res.status not in (301, 302, 303, 307, 308):
             return res
-        where = res.header("location")
         try:
+            where = res.header("location")
             if hop == MAX_REDIRECTS:
                 raise NetError("redirects", "too many redirects")
             if not where:
