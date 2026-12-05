@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Stop an in-flight XMLTV listings fetch and ignore its exit reload in `Listings.qml` when the last listings source is removed, preventing deleted EPG data from reappearing when `om-pg-epg` exits.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
