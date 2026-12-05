@@ -47,6 +47,12 @@ two.forEach(([a, b]) => assert.notEqual(a, b, "two screens, two pictures"))
 assert.deepEqual(two.flat(), list.slice(0, 8), "screen by screen, step by step, in order")
 assert.equal(S.pictureAt(["/only"], 5, 1, 2), "/only", "one picture: every screen shows it")
 assert.equal(S.pictureAt([], 0, 0, 1), "", "none")
+assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 0, 0, 2), S.pictureAt(["/a.jpg", "/b.jpg"], 1, 0, 2),
+                "2 monitors with 2 pictures still rotate across steps instead of staying frozen")
+assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 1, 0, 2), S.pictureAt(["/a.jpg", "/b.jpg"], 1, 1, 2),
+                "each monitor still shows a different picture on the rotated step")
+assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 0, 0, 4), S.pictureAt(["/a.jpg", "/b.jpg"], 1, 0, 4),
+                "4 monitors with 2 pictures (screens multiple of order.length^2) also rotate across steps")
 
 // when it may come
 const now = (on, shown, playing, omarchySaver) => ({ on, shown, playing, omarchySaver })

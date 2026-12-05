@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Multi-monitor screen saver setups where the number of pictures divides the monitor count (such as 2 monitors with 2 pictures) now rotate pictures across steps instead of staying frozen on the same image per monitor.**
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
