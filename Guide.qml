@@ -1156,24 +1156,29 @@ Item {
         })
       })
       if (appRows.length) add = add.concat([{ type: "header", label: "AN APP'S ROW" }]).concat(appRows)
+      var genreRows = []
       var genres = library.genres
-      if (genres.length) add.push({ type: "header", label: "MOVIE GENRES" })
-      for (var g = 0; g < genres.length; g++) if (!have["genre:" + genres[g].genre]) add.push({ type: "add", sec: { type: "genre", key: genres[g].genre, on: true }, label: genres[g].genre })
+      for (var g = 0; g < genres.length; g++) if (!have["genre:" + genres[g].genre]) genreRows.push({ type: "add", sec: { type: "genre", key: genres[g].genre, on: true }, label: genres[g].genre })
+      if (genreRows.length) add = add.concat([{ type: "header", label: "MOVIE GENRES" }]).concat(genreRows)
+      var folderRows = []
       var folders = videos.enabled ? videos.folders : []
-      if (folders.length) add.push({ type: "header", label: "A MY VIDEOS FOLDER" })
       for (var f = 0; f < folders.length; f++) {
         var fk = folders[f].folder || "."
-        if (!have["folder:" + fk]) add.push({ type: "add", sec: { type: "folder", key: fk, on: true }, label: folders[f].folder || "The folder itself" })
+        if (!have["folder:" + fk]) folderRows.push({ type: "add", sec: { type: "folder", key: fk, on: true }, label: folders[f].folder || "The folder itself" })
       }
+      if (folderRows.length) add = add.concat([{ type: "header", label: "A MY VIDEOS FOLDER" }]).concat(folderRows)
+      var ytRows = []
       var yts = channels.filter(function(c) { return c.kind !== "iptv" })
-      if (yts.length) add.push({ type: "header", label: "A YOUTUBE CHANNEL'S VIDEOS" })
-      for (var y = 0; y < yts.length && y < 60; y++) if (!have["channel:" + yts[y].url]) add.push({ type: "add", sec: { type: "channel", key: yts[y].url, on: true }, label: yts[y].name })
+      for (var y = 0; y < yts.length && y < 60; y++) if (!have["channel:" + yts[y].url]) ytRows.push({ type: "add", sec: { type: "channel", key: yts[y].url, on: true }, label: yts[y].name })
+      if (ytRows.length) add = add.concat([{ type: "header", label: "A YOUTUBE CHANNEL'S VIDEOS" }]).concat(ytRows)
+      var upcomingRows = []
       var listed = channels.filter(function(c) { return c.kind === "iptv" ? listings.has(c.url) : c.state === "ready" && !c.live })
-      if (listed.length) add.push({ type: "header", label: "COMING UP ON A CHANNEL" })
-      for (var l = 0; l < listed.length && l < 120; l++) if (!have["upcoming:" + listed[l].url]) add.push({ type: "add", sec: { type: "upcoming", key: listed[l].url, on: true }, label: listed[l].name })
+      for (var l = 0; l < listed.length && l < 120; l++) if (!have["upcoming:" + listed[l].url]) upcomingRows.push({ type: "add", sec: { type: "upcoming", key: listed[l].url, on: true }, label: listed[l].name })
+      if (upcomingRows.length) add = add.concat([{ type: "header", label: "COMING UP ON A CHANNEL" }]).concat(upcomingRows)
+      var catRows = []
       var cats = categories.filter(function(c) { return c })
-      if (cats.length) add.push({ type: "header", label: "ON NOW IN A CATEGORY" })
-      for (var cc = 0; cc < cats.length; cc++) if (!have["category:" + cats[cc]]) add.push({ type: "add", sec: { type: "category", key: cats[cc], on: true }, label: root.categoryName(cats[cc]) })
+      for (var cc = 0; cc < cats.length; cc++) if (!have["category:" + cats[cc]]) catRows.push({ type: "add", sec: { type: "category", key: cats[cc], on: true }, label: root.categoryName(cats[cc]) })
+      if (catRows.length) add = add.concat([{ type: "header", label: "ON NOW IN A CATEGORY" }]).concat(catRows)
       return add
     }
     if (homeOptions >= 0 && homeSections[homeOptions]) {
@@ -1228,9 +1233,12 @@ Item {
     d = Number(d) || 0
     var rows = root.homePanelRows
     var n = rows.length
+    if (!n || !d) return
     var c = root.homeCursor
-    do { c = (c + d + n) % n } while (rows[c].type === "header")
-    root.homeCursor = c
+    for (var i = 0; i < n; i++) {
+      c = ((c + d) % n + n) % n
+      if (rows[c].type !== "header") { root.homeCursor = c; return }
+    }
   }
 
   readonly property var homeBgModes: ["focus", "guide", "wallpaper", "image", "none"]

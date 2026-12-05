@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Opening "Add a row" in Customize Home when no un-added rows remain no longer hangs the UI thread.** `moveHomePanel()` now bounds its header-skip loop and guards `d === 0`, and `homePanelRows` omits empty group headers.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
