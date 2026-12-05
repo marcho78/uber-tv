@@ -419,6 +419,7 @@ Item {
           danger: prow.type === "railReset"
           onActivated: { guide.railEditCursor = prow.index; guide.railPanelAct(1) }
           touchParts: true
+          oneClick: true
           onStepped: function(dir) { guide.railEditCursor = prow.index; guide.railPanelAct(dir) }
         }
       }

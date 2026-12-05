@@ -1189,6 +1189,7 @@ Box {
             else guide.toggleFilter(index - guide.sourceRow)
           }
           touchParts: true
+          oneClick: true
           onStepped: function(dir) { guide.filterCursor = index; guide.cycleSource(dir) }
         }
       }
@@ -1247,6 +1248,7 @@ Box {
                       : result.ok ? result.matched + (result.matched === 1 ? " channel" : " channels") : result.error || "Failed")
                  : modelData.type === "fetch" ? (guide.epg.busy ? guide.epg.status || "Fetching…" : guide.epg.fetched ? "Last " + guide.agoLabel(guide.epg.fetched) : "")
                  : ""
+            oneClick: true
             onActivated: { guide.listingsCursor = index; guide.listingsAct() }
           }
         }

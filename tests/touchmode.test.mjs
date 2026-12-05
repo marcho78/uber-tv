@@ -555,6 +555,15 @@ for (const f of ["ui/ChannelTable.qml", "ui/FlapBoard.qml"]) {
   const menu = read("ui/MenuRow.qml")
   assert.match(menu, /onClicked: function\(mouse\) \{ row\.byFinger = row\.guide\.isFinger\(mouse\); row\.tapAt\(mouse\.x\) \}/)
   assert.match(menu, /onDoubleClicked: function\(mouse\) \{ row\.byFinger = row\.guide\.isFinger\(mouse\); if \(!row\.oneClick\) row\.tapAt\(mouse\.x\) \}/)
+  // single-click MenuRow lists (Filter, Listings, NavRail, Customize Home) set oneClick: true
+  // so a double-click cannot bypass Listings' two-step delete confirmation or flip switches back
+  const dlgAll = read("ui/DialogBox.qml")
+  assert.match(dlgAll.slice(dlgAll.indexOf("id: filterList"), dlgAll.indexOf("guide.toggleFilter(") + 400), /\boneClick:\s*true\b/, "Filter MenuRow sets oneClick: true")
+  assert.match(dlgAll.slice(dlgAll.indexOf('guide.dialog === "listings" ? guide.listingRows'), dlgAll.indexOf("guide.listingsAct() }") + 20), /\boneClick:\s*true\b/, "Listings MenuRow sets oneClick: true")
+  const navAll = read("ui/NavRail.qml")
+  assert.match(navAll.slice(navAll.indexOf("MenuRow {"), navAll.indexOf("guide.railPanelAct(dir)") + 20), /\boneClick:\s*true\b/, "NavRail MenuRow sets oneClick: true")
+  const homeAll = read("ui/HomeScreen.qml")
+  assert.match(homeAll.slice(homeAll.indexOf("MenuRow {"), homeAll.indexOf("guide.homePanelToggle()") + 20), /\boneClick:\s*true\b/, "Customize Home MenuRow sets oneClick: true")
   // the rows that pick with a click and act with a tap go by it
   const dlg = read("ui/DialogBox.qml")
   assert.equal((dlg.match(/!byFinger/g) || []).length, 5, "the review's folds (3), apps, phones")
