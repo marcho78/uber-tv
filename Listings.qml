@@ -89,7 +89,14 @@ Scope {
     if (listings.sources.length === before) return "not one of the sources"
     guide.saveSettings()
     if (listings.sources.length) listings.fetch()
-    else { listings.shows = ({}); listings.report = []; listings.fetched = 0; if (!listings.guide.wiping) dataFile.setText("{}\n") }
+    else {
+      listings.again = false
+      if (fetcher.running) fetcher.running = false
+      listings.busy = false
+      listings.status = ""
+      listings.shows = ({}); listings.report = []; listings.fetched = 0
+      if (!listings.guide.wiping) dataFile.setText("{}\n")
+    }
     return "ok"
   }
 
@@ -141,6 +148,12 @@ Scope {
     }
     onExited: function(code) {
       listings.busy = false
+      if (!listings.sources.length) {
+        listings.again = false
+        listings.status = ""
+        if (!listings.guide.wiping) dataFile.setText("{}\n")
+        return
+      }
       if (code !== 0) listings.status = "The listings couldn't be fetched"
       dataFile.reload()
       if (listings.again) { listings.again = false; listings.fetch() }

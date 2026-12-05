@@ -1064,6 +1064,29 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // Removing the last XMLTV listings source during an active fetch does not resurrect removed shows on exit
+  {
+    const lSrc = readFileSync(new URL("../Listings.qml", import.meta.url), "utf8")
+    const removeFn = new Function("listings", "guide", "fetcher", "dataFile", "url", block(lSrc, "function remove(url) {"))
+    const onExited = new Function("listings", "dataFile", "code", block(lSrc, "onExited: function(code) {"))
+    const onLoaded = new Function("listings", "text", block(lSrc, "onLoaded: {"))
+    let disk = "{}"
+    const fetcher = { running: true }
+    const listings = {
+      sources: [{ url: "https://epg.example/a.xml", from: "you" }],
+      shows: {}, report: [], fetched: 0, busy: true, status: "Downloading…", again: true,
+      guide: { saveSettings() {}, wiping: false },
+      fetch() {},
+    }
+    const dataFile = { setText(t) { disk = t }, reload() { onLoaded(listings, () => disk) } }
+    removeFn(listings, listings.guide, fetcher, dataFile, "https://epg.example/a.xml")
+    assert.equal(fetcher.running, false, "removing last source stops in-flight fetcher")
+    // Simulate in-flight om-pg-epg having already written epg.json just before exiting
+    disk = JSON.stringify({ fetched: 1700000050, sources: [{ url: "https://epg.example/a.xml", ok: true }], shows: { "http://ch/1": [[10, 20, "Ghost", "", "", "", ""]] } })
+    onExited(listings, dataFile, 0)
+    assert.deepEqual(listings.shows, {}, "exiting fetch does not resurrect removed source shows")
+    assert.equal(disk.trim(), "{}", "stale epg.json written by cancelled fetch is cleared")
+  }
 }
 
 console.log("look: all good")
