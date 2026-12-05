@@ -83,6 +83,15 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // H and ? must not intercept keys while filter/listings/remove modals are open
+  const keys = read("GuideKeys.qml")
+  const hIdx = keys.indexOf("guide.openHome()")
+  const qIdx = keys.indexOf("guide.openHelp()")
+  const hCond = keys.slice(keys.lastIndexOf("if (", hIdx), hIdx)
+  const qCond = keys.slice(keys.lastIndexOf("if (", qIdx), qIdx)
+  assert.ok(hCond.includes("!guide.dialog"), "H handler guards against open modal dialogs")
+  assert.ok(qCond.includes("!guide.dialog"), "? handler guards against open modal dialogs")
 }
 
 console.log("playback: ok")
