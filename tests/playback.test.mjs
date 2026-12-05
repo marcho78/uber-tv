@@ -79,6 +79,34 @@ const body = (text, open) => {
   reads.length = 0
   assert.deepEqual(run("homeView", scope(true)), [], "on screen, no sections: no rows")
   assert.ok(reads.includes("homeSections"), "on screen: goes through the sections")
+  assert.ok(reads.includes("clockMinute"), "on screen: follows the minute clock")
+  assert.ok(!reads.includes("now"), "on screen: does not rebuild on every 5-second tick: " + reads.join(", "))
+
+  // Search only while it's on screen: leaving Search without Esc doesn't keep searching on every tick
+  const son = Object.assign({}, on, { screen: "search" })
+  assert.equal(run("searchOnScreen", son), true, "Search in the guide")
+  assert.equal(run("searchOnScreen", Object.assign({}, son, { watching: true })), false, "Search hidden while watching")
+  assert.equal(run("searchOnScreen", Object.assign({}, son, { screen: "home" })), false, "Search hidden on Home")
+  reads.length = 0
+  const sscope = searchOnScreen => new Proxy({}, {
+    has: () => true,
+    set: (t, k, v) => { t[k] = v; return true },
+    get: (t, k) => {
+      if (typeof k !== "string") return undefined
+      if (k in t) return t[k]
+      reads.push(k)
+      if (k === "searchOnScreen") return searchOnScreen
+      if (k === "searchTerms") return "news"
+      if (k === "clockMinute") return 100
+      if (k === "searchRowsFor") return () => []
+      return undefined
+    }
+  })
+  assert.deepEqual(run("searchRows", sscope(false)), [], "hidden Search: no rows")
+  assert.deepEqual(reads, ["searchOnScreen"], "hidden Search: reads only searchOnScreen, read " + reads.join(", "))
+  reads.length = 0
+  assert.deepEqual(run("searchRows", sscope(true)), [], "visible Search: runs searchRowsFor")
+  assert.ok(reads.includes("clockMinute") && !reads.includes("now"), "visible Search: follows minute clock, not 5s tick")
 
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))

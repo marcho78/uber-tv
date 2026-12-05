@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Scrolling and clicking cards on Home, Library and Search no longer jump away.** Home and Search now refresh on minute boundaries (and Search only while on screen), preserve vertical and horizontal scroll positions across refreshes, keep clicked cards stationary under the pointer so double-clicks land reliably, and make a card's title and subtitle clickable alongside its picture.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

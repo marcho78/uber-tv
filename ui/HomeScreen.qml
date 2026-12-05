@@ -38,6 +38,7 @@ Item {
   readonly property real captionH: Math.round(u * 3.4)
   readonly property var bg: guide.homeBackground
   readonly property var bar: guide.look.vodProgress
+  property var rowScrollX: ({})
 
   // a row's card size: small, medium or large (its options)
   function cardW(size) { return Math.round(thumbW * (size || 1)) }
@@ -190,19 +191,52 @@ Item {
     anchors.bottom: footer.top
     anchors.bottomMargin: home.u * 0.4
     clip: true
-    model: guide.homeView
+    // the cursor kept in view as the keys move it; scrolled or clicked with a
+    // pointer, the list stays where it is (across model refreshes too)
+    property var rows: []
+    property int mouseIndex: -1
+    property bool preserveScroll: false
+    model: rows
     currentIndex: guide.homeRow
-    highlightRangeMode: ListView.ApplyRange
+    onCurrentIndexChanged: if (currentIndex !== mouseIndex) {
+      var wasOff = mouseIndex >= 0 || preserveScroll
+      mouseIndex = -1
+      preserveScroll = false
+      if (wasOff) positionViewAtIndex(currentIndex, ListView.Contain)
+    }
+    highlightRangeMode: mouseIndex >= 0 || preserveScroll ? ListView.NoHighlightRange : ListView.ApplyRange
     preferredHighlightBegin: 0
     preferredHighlightEnd: Math.max(0, height - home.rowHeight("thumb", 1))
     highlightMoveDuration: 220
     boundsBehavior: Flickable.StopAtBounds
+
+    function syncModel() {
+      var y = contentY
+      for (var i = 0; i < count; i++) {
+        var it = itemAtIndex(i)
+        if (it && it.rowKey && it.cardsView) home.rowScrollX[it.rowKey] = it.cardsView.contentX
+      }
+      var keep = y > 0 || mouseIndex >= 0
+      if (keep) preserveScroll = true
+      rows = guide.homeView
+      if (keep) {
+        var maxY = Math.max(0, contentHeight - height)
+        contentY = Math.max(0, Math.min(y, maxY))
+      }
+    }
+    Component.onCompleted: rows = guide.homeView
+    Connections {
+      target: home.guide
+      function onHomeViewChanged() { sections.syncModel() }
+    }
 
     // fixed heights from the start
     delegate: Item {
       id: secItem
       required property var modelData
       required property int index
+      readonly property string rowKey: modelData.key
+      readonly property alias cardsView: cards
       readonly property bool currentRow: index === guide.homeRow
       readonly property int col: Math.min(modelData.cards.length - 1, guide.homeCols[modelData.key] || 0)
       readonly property bool tiles: modelData.shape === "tile"
@@ -253,14 +287,31 @@ Item {
         leftMargin: home.u * 3
         rightMargin: home.u * 3
         topMargin: home.u * 0.5
+        property int mouseIndex: -1
+        property bool preserveScroll: false
         model: secItem.modelData.cards
         currentIndex: secItem.col
-        highlightRangeMode: ListView.ApplyRange
+        onCurrentIndexChanged: if (currentIndex !== mouseIndex) {
+          var wasOff = mouseIndex >= 0 || preserveScroll
+          mouseIndex = -1
+          preserveScroll = false
+          if (wasOff) positionViewAtIndex(currentIndex, ListView.Contain)
+        }
+        highlightRangeMode: mouseIndex >= 0 || preserveScroll ? ListView.NoHighlightRange : ListView.ApplyRange
         preferredHighlightBegin: home.u * 3
         preferredHighlightEnd: width - home.u * 3 - (secItem.tiles ? home.u * 15 : secItem.cw)
         highlightMoveDuration: 200
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        Component.onCompleted: {
+          var saved = home.rowScrollX[secItem.modelData.key]
+          if (saved !== undefined) {
+            preserveScroll = true
+            var minX = -leftMargin
+            var maxX = Math.max(minX, contentWidth - width + rightMargin)
+            contentX = Math.max(minX, Math.min(saved, maxX))
+          }
+        }
 
         delegate: Item {
           id: card
@@ -318,6 +369,8 @@ Item {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
               onClicked: {
+                sections.mouseIndex = secItem.index
+                cards.mouseIndex = card.index
                 guide.homeRow = secItem.index
                 var cols = {}
                 for (var k in guide.homeCols) cols[k] = guide.homeCols[k]
@@ -440,20 +493,6 @@ Item {
                 active: !secItem.tiles && card.modelData.kind === "app"
                 sourceComponent: OriginBadge { guide: home.guide; u: home.u; from: card.modelData.from || "" }
               }
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: function(mouse) {
-                  guide.homeRow = secItem.index
-                  var cols = {}
-                  for (var k in guide.homeCols) cols[k] = guide.homeCols[k]
-                  cols[secItem.modelData.key] = card.index
-                  guide.homeCols = cols
-                  // an app opens at once, as on a TV; anything at once with a finger
-                  if (card.modelData.kind === "app" || guide.isFinger(mouse)) guide.homeOpen()
-                }
-                onDoubleClicked: function(mouse) { if (card.modelData.kind !== "app" && !guide.isFinger(mouse)) guide.homeOpen() }
-              }
             }
             Column {
               y: secItem.ch + home.u * 0.6
@@ -474,6 +513,22 @@ Item {
                 unit: home.u
                 elide: Text.ElideRight
               }
+            }
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: function(mouse) {
+                sections.mouseIndex = secItem.index
+                cards.mouseIndex = card.index
+                guide.homeRow = secItem.index
+                var cols = {}
+                for (var k in guide.homeCols) cols[k] = guide.homeCols[k]
+                cols[secItem.modelData.key] = card.index
+                guide.homeCols = cols
+                // an app opens at once, as on a TV; anything at once with a finger
+                if (card.modelData.kind === "app" || guide.isFinger(mouse)) guide.homeOpen()
+              }
+              onDoubleClicked: function(mouse) { if (card.modelData.kind !== "app" && !guide.isFinger(mouse)) guide.homeOpen() }
             }
           }
         }
