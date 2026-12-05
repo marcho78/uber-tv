@@ -81,4 +81,32 @@ assert.equal(r.settings.on, true, "nor turn it off")
 r = S.agentChange(base, { after: 7, clock: "corner", colour: "red" })
 assert.deepEqual(r.changed, [])
 assert.ok(r.ignored.after && r.ignored.clock && r.ignored.colour, "bad values and unknown settings say why")
+
+// previewing ("Show it now") while Screen Saver is off lists pictures and populates the screen once ready
+{
+  const saverQml = readFileSync(new URL("../ScreenSaver.qml", import.meta.url), "utf8")
+  const screenQml = readFileSync(new URL("../ui/SaverScreen.qml", import.meta.url), "utf8")
+  const showStart = saverQml.indexOf("function show() {")
+  let d = 0, end = -1
+  for (let i = saverQml.indexOf("{", showStart); i < saverQml.length; i++) {
+    if (saverQml[i] === "{") d++
+    else if (saverQml[i] === "}" && --d === 0) { end = i; break }
+  }
+  const showBody = saverQml.slice(saverQml.indexOf("{", showStart) + 1, end)
+  let listedCalls = 0
+  const saver = {
+    showing: false, listed: false, listedFolder: "", folder: "/pics",
+    settings: S.defaults(), omarchyPictures: [], folderPictures: [],
+    order: [], run: 0,
+    list() { listedCalls++ }
+  }
+  new Function("saver", "SaverRules", showBody)(saver, S)
+  assert.equal(saver.showing, true)
+  assert.equal(listedCalls, 1, "show() triggers list() when pictures have not been listed yet")
+  assert.match(saverQml, /if \(saver\.showing && !saver\.order\.length\)\s+saver\.order = SaverRules\.shuffled\(/,
+               "list() populates saver.order if ScreenSaver is already showing")
+  assert.match(screenQml, /onOrderChanged:[\s\S]*scr\.load\(layerA, 0\)/,
+               "SaverScreen loads the first picture when order populates asynchronously")
+}
+
 console.log("saver: all good")

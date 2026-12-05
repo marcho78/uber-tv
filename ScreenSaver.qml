@@ -51,6 +51,7 @@ Item {
     saver.order = SaverRules.shuffled(SaverRules.playlist(saver.settings.pictures, saver.omarchyPictures, saver.folderPictures), Math.random)
     saver.run += 1
     saver.showing = true
+    if (!saver.listed || saver.listedFolder !== saver.folder) saver.list()
   }
 
   function wake() {
@@ -133,6 +134,8 @@ Item {
         saver.ids = res.ids && typeof res.ids === "object" ? res.ids : ({})
         saver.listedFolder = asked
         saver.listed = true
+        if (saver.showing && !saver.order.length)
+          saver.order = SaverRules.shuffled(SaverRules.playlist(saver.settings.pictures, saver.omarchyPictures, saver.folderPictures), Math.random)
       }
       saver.lister = null
       Qt.callLater(function() { r.destroy() })
