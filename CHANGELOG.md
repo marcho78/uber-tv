@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Picking a channel from the phone remote's guide or number pad plays it full screen.** When Uber TV was already open on Home, the guide, the library, or with the pairing box up, tuning from a phone only updated the guide's row behind the screen instead of showing the channel full screen (and skipped pause-and-rewind buffering). It now closes any open box, enables the buffer, and switches to full-screen playback.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

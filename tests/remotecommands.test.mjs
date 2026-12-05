@@ -145,4 +145,51 @@ const mvBody = block(mvSrc, "function remote(cmd, number) {")
   assert.ok(cmd.indexOf('if (cmd === "home") return root.remoteHome()') > 0)
 }
 
+// ---- tune from the phone guide or number pad ----
+{
+  const tuneBody = block(guideSrc, 'if (cmd === "tune") {')
+  const runTune = (over, number) => {
+    const did = []
+    let buffered = null
+    const root = Object.assign({
+      numbers: [101, 102, 103], row: 0, opened: true, watching: false, pip: false, reception: "off",
+      screen: "home", dialog: "", bufferNext: false,
+      askToWatch: () => false,
+      streamOk: () => true,
+      remotePowerOn: (i) => { did.push(["remotePowerOn", i]) },
+      closeDialog: () => { did.push(["closeDialog"]); root.dialog = "" },
+      tune: (i) => { buffered = root.bufferNext; did.push(["tune", i]); return "ok" },
+      showPipBanner: () => { did.push(["showPipBanner"]) },
+      showBanner: () => { did.push(["showBanner"]) },
+      showRow: (i) => { did.push(["showRow", i]) },
+      summonGuide: (w) => { did.push(["summonGuide", w]) },
+    }, over || {})
+    new Function("root", "on", "number", "by", tuneBody)(root, root.reception !== "off", number, "user")
+    return { root, did, buffered }
+  }
+
+  // Open on Home with the pairing dialog up: closes the dialog, tunes with bufferNext, watches full screen
+  let r = runTune({ opened: true, watching: false, screen: "home", dialog: "remote", reception: "off" }, 102)
+  assert.equal(r.root.watching, true, "phone guide tune on Home plays full screen")
+  assert.equal(r.root.row, 1, "row tracks tuned channel")
+  assert.equal(r.buffered, true, "bufferNext set while tuning")
+  assert.equal(r.root.bufferNext, false, "bufferNext cleared after tuning")
+  assert.deepEqual(r.did, [["closeDialog"], ["tune", 1], ["showBanner"]])
+
+  // Open on the program guide (not watching): plays full screen too
+  r = runTune({ opened: true, watching: false, screen: "guide", reception: "on" }, 103)
+  assert.equal(r.root.watching, true, "phone guide tune on Guide plays full screen")
+  assert.equal(r.root.row, 2)
+  assert.deepEqual(r.did, [["tune", 2], ["showBanner"]])
+
+  // Mini player: stays in mini player and shows pip banner
+  r = runTune({ opened: false, watching: false, pip: true, reception: "on" }, 102)
+  assert.equal(r.root.watching, false, "mini player stays in mini player")
+  assert.deepEqual(r.did, [["tune", 1], ["showPipBanner"]])
+
+  // TV off and guide closed: powers on full screen
+  r = runTune({ opened: false, watching: false, pip: false, reception: "off" }, 101)
+  assert.deepEqual(r.did, [["remotePowerOn", 0]])
+}
+
 console.log("remote commands: all good")
