@@ -83,6 +83,19 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // moveHomePanel must terminate when only headers exist (or d === 0)
+  const mhStart = src.indexOf("function moveHomePanel(d) {")
+  const mhBody = body(src, src.indexOf("{", mhStart))
+  const moveHomePanel = new Function("root", "d", mhBody)
+  const headerOnly = { homePanelRows: [{ type: "header", label: "ADD A ROW" }], homeCursor: 0 }
+  moveHomePanel(headerOnly, 1)
+  assert.equal(headerOnly.homeCursor, 0, "moveHomePanel terminates cleanly when only headers exist")
+  const normal = { homePanelRows: [{ type: "header" }, { type: "add" }, { type: "header" }, { type: "add" }], homeCursor: 1 }
+  moveHomePanel(normal, 1)
+  assert.equal(normal.homeCursor, 3, "moveHomePanel still skips headers normally")
+  moveHomePanel(normal, 0)
+  assert.equal(normal.homeCursor, 3, "moveHomePanel with d === 0 does not loop")
 }
 
 console.log("playback: ok")
