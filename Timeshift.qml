@@ -189,7 +189,7 @@ Item {
   // Gives up on this channel: the writer stops, and once it's gone (its
   // connection closed) the channel plays directly
   function fallback(why) {
-    var url = ts.upstreamUrl
+    var url = Ts.upstream(guide.onAir, guide.streamBase) || ts.upstreamUrl
     ts.request += 1
     ts.reason = why || ""
     ts.phase = "failed"

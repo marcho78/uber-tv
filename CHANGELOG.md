@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Timeshift fallback after a rotated IPTV stream URL no longer stalls on a black screen.** `fallback()` now tracks `guide.onAir`'s upstream address for `failedFor` and the `whenGone` guard so direct playback restarts cleanly after `follow()`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

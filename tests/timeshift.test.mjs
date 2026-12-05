@@ -440,6 +440,27 @@ const ready = (o) => Object.assign({ state: "ready", reason: "", ready: true, co
   assert.ok(Math.abs(t.ts.behind - before) < 1000 && !t.ts.atLive, "still as far behind, not Live: " + before + " → " + t.ts.behind)
 }
 
+// ---- fallback after follow() URL rotation still plays directly ----
+{
+  const t = make()
+  t.ts.tuned()
+  t.answer({ ok: true, session: "dddddddddddddddd", base: "http://127.0.0.1:5/S" })
+  t.status(ready())
+  t.ts.mediaStatus(MP.LoadedMedia)
+  t.ts.mediaStatus(MP.BufferedMedia)
+  t.dvr.channelByHash = () => ({ name: "One", url: "http://p/2.ts", kind: "iptv" })
+  t.ts.ask()
+  t.status(ready())
+  t.answer({ ok: true, gen: 1 })
+  assert.equal(t.ts.upstreamUrl, "http://p/2.ts", "follow updated the buffer's upstream URL")
+  t.calls.length = 0
+  t.ts.ask()
+  t.status(ready({ state: "failed", reason: "space" }))
+  t.answer({ ok: true })
+  assert.ok(t.calls.indexOf("guide.play") >= 0, "fallback after follow still restarts direct playback")
+  assert.equal(t.ts.takes(t.guide.onAir), false, "failedFor matches onAir so direct playback does not re-enter the buffer")
+}
+
 // ---- the guide ----
 assert.match(guideSrc, /onMinutesChanged: root\.timeshiftChanged\(\)/, "off, on, or 5 ↔ 30: a new buffer")
 assert.match(block(guideSrc, "function play() {"), /if \(timeshift\.takes\(root\.onAir\)\) \{ timeshift\.tuned\(\); return \}\n\s*if \(timeshift\.busy\) \{ timeshift\.end\(/, "the buffer's first; directly only once its writer's gone")
