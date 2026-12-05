@@ -554,7 +554,7 @@ Scope {
     if (!o) return "nothing to record there"
     if (o.unavailable) { dvr.said = o.note; return o.note }
     var job = o.job
-    if (end && job.kind !== "youtube-video") job.end = Math.round(Math.min(end, Date.now() / 1000 + Dvr.MAX_HOURS * 3600))
+    if (end && job.kind !== "youtube-video") job.end = Math.min(Math.round(end), Math.floor(Date.now() / 1000 + Dvr.MAX_HOURS * 3600))
     job.private = guide.lockProtects(ch)
     if (rule) job.rule = rule              // a series' episode, recorded now
     dvr.busy = true

@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **12-hour recordings no longer fail half the time with "Couldn't start the recording".** `Dvr.js` and `DVR.qml` now floor the 12-hour cap timestamp instead of rounding up past `bin/om-pg-dvr`'s integer `MAX_HOURS` check.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

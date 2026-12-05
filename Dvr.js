@@ -146,7 +146,7 @@ function jobFor(ch, airing, now, padding) {
     var listed = airing.epg === true && airing.end > now
     // a listed show: its episode and times too (a series' episode recorded now isn't recorded again)
     return merge(base, { kind: "iptv", url: ch.url, title: listed ? airing.title : ch.name, desc: airing.desc || "",
-                         end: Math.round(listed ? Math.min(airing.end + late, now + MAX_HOURS * 3600) : now + 3600), listed: listed,
+                         end: listed ? Math.min(Math.round(airing.end + late), Math.floor(now + MAX_HOURS * 3600)) : Math.round(now + 3600), listed: listed,
                          sub: listed ? airing.sub || "" : "", ep: listed ? airing.ep || "" : "",
                          show: listed ? { start: Math.round(airing.start), end: Math.round(airing.end) } : null })
   }

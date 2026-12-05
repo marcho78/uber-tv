@@ -68,6 +68,12 @@ assert.equal(job.channel.hash, D.sha256(iptv.url), "its channel by the address h
 assert.equal(job.listed, true)
 job = D.jobFor(iptv, { epg: true, title: "Marathon", start: now, end: now + 20 * 3600 }, now, 1)
 assert.equal(job.end, now + 12 * 3600, "never past 12 hours")
+{
+  const frac = 1700000000.6
+  const j = D.jobFor(iptv, { epg: true, title: "Marathon", start: 1700000000, end: 1700000000 + 20 * 3600 }, frac, 1)
+  assert.ok(j.end <= Math.floor(frac) + D.MAX_HOURS * 3600, "12h cap floors so om-pg-dvr accepts it: " + j.end)
+  assert.match(read("DVR.qml"), /job\.end = Math\.min\(Math\.round\(end\), Math\.floor\(Date\.now\(\) \/ 1000 \+ Dvr\.MAX_HOURS \* 3600\)\)/, "DVR.qml record() also floors the 12h cap")
+}
 job = D.jobFor(iptv, { title: "News 24", start: now, end: now + 6 * 3600, live: true, iptv: true }, now, 1)
 assert.equal(job.end, now + 3600, "no listings: an hour")
 assert.equal(job.listed, false)
