@@ -44,6 +44,7 @@ import pathlib
 import re
 import secrets
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -182,9 +183,18 @@ def logo(channel_id, src, any_host=False, max_age=LOGO_MAX_AGE):
             return path.read_bytes()   # a month-old logo beats none
         raise
     LOGOS.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(".part")
-    partial.write_bytes(data)
-    os.replace(partial, path)
+    fd, tmp = tempfile.mkstemp(prefix=f".{channel_id}-", suffix=".part", dir=LOGOS)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+        tmp = None
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
     return data
 
 
