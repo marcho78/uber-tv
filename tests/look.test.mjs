@@ -1064,6 +1064,22 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // goPip asks for the channel lock passcode even when row === tunedRow if playback is idle/off
+  {
+    const goPip = new Function("root", "player", "pipWindow", block(guideSrc, "function goPip() {"))
+    const asked = []
+    let tuned = 0
+    const r = {
+      opened: true, watching: false, row: 2, tunedRow: 2, reception: "off",
+      askToWatch(row) { asked.push(row); return true },
+      streamOk() { return true },
+      tune() { tuned++; return "locked" },
+    }
+    r.goPip = () => goPip(r, {}, {})
+    assert.equal(goPip(r, {}, {}), "the passcode first", "goPip asks for passcode on locked channel when idle and row === tunedRow")
+    assert.deepEqual(asked, [2], "askToWatch called for the highlighted row")
+    assert.equal(tuned, 0, "does not fall through to tune() before unlocking")
+  }
 }
 
 console.log("look: all good")

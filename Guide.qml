@@ -7487,9 +7487,9 @@ Item {
   // From the guide: the highlighted channel; from full screen: what's on.
   // Also reachable from outside: omarchy-shell shell call marcho78.om-pg goPip x
   function goPip() {
-    if (root.opened && !root.watching && root.row !== root.tunedRow && root.askToWatch(root.row, root.goPip)) return "the passcode first"
-    if (root.opened && !root.watching && !root.streamOk(root.row, root.goPip)) return "asked first: a 2nd stream from that provider"
     var idle = root.reception === "off" || root.reception === "lost"
+    if (root.opened && !root.watching && (root.row !== root.tunedRow || idle) && root.askToWatch(root.row, root.goPip)) return "the passcode first"
+    if (root.opened && !root.watching && !root.streamOk(root.row, root.goPip)) return "asked first: a 2nd stream from that provider"
     if (root.opened && !root.watching && (root.row !== root.tunedRow || idle)) {
       if (root.tune(root.row) !== "ok") return "nothing to watch"
     } else if (idle) {   // with the guide closed, what was on (or the cursor's channel)
