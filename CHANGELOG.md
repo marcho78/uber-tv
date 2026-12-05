@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **YouTube streams with capitalized `"English (Original)"` audio tracks now pick the original track instead of a dubbed default track.** `bin/om-pg-streamer`'s `trim()` now matches `"original"` case-insensitively.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
