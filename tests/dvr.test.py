@@ -282,6 +282,30 @@ routes["/live/missing.ts"] = None
 st, _ = get(relay.address(relay.token_for(UP + "/live/missing.ts", "media")))
 check("an upstream 404 passes through", st == 404, st)
 relay.stop()
+
+# long HLS recordings: active variant playlist tokens must survive TOKENS_MAX eviction
+routes["/live/long-master.m3u8"] = (200, "application/vnd.apple.mpegurl",
+    b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1280x720\nlong-variant.m3u8\n")
+routes["/live/long-variant.m3u8"] = (200, "application/vnd.apple.mpegurl",
+    ("#EXTM3U\n#EXT-X-TARGETDURATION:2\n" + "".join("#EXTINF:2.0,\nseg%d.ts\n" % i for i in range(15))).encode())
+saved_max = relaymod.TOKENS_MAX
+relaymod.TOKENS_MAX = 10
+try:
+    rl_long = relaymod.Relay(UP + "/live/long-master.m3u8").start()
+    try:
+        st, master_body = get(rl_long.url)
+        variant_url = [l for l in master_body.decode().splitlines() if l and not l.startswith("#")][0]
+        st1, _ = get(variant_url)
+        # push far more segment tokens than TOKENS_MAX
+        for i in range(40):
+            rl_long.token_for(UP + "/live/extra%d.ts" % i, "media")
+        st2, _ = get(variant_url)
+        check("variant HLS playlist stays reachable after >TOKENS_MAX segment tokens", st == 200 and st1 == 200 and st2 == 200, (st, st1, st2))
+    finally:
+        rl_long.stop()
+finally:
+    relaymod.TOKENS_MAX = saved_max
+
 try:
     relaymod.Relay("file:///etc/passwd")
     check("a channel that isn't on the web refused", False)
