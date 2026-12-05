@@ -182,7 +182,12 @@ Item {
         t.subtitle = value.subtitle || ""
         t.startAt = Number(value.startAt) || 0
         t.live = value.live === true
+        t.started = false
         t.startApplied = false
+        pb.paused = false
+        pb.position = 0
+        pb.duration = 0
+        progressTimer.last = -1
         pb.session = t
         pb.attempt(value.url)
         return
