@@ -2824,12 +2824,15 @@ Item {
     return root.lockedShows(root.channels[r], root.airingFor(r), root.windowStart - 3600, root.windowEnd + 3600)
   }
   function airingFor(r) {
+    return root.airingIn(r, root.windowStart, root.windowEnd)
+  }
+  function airingIn(r, from, to) {
     var ch = root.channels[r]
-    if (ch && ch.kind === "iptv" && listings.has(ch.url)) return root.listedShows(ch, root.windowStart, root.windowEnd)
+    if (ch && ch.kind === "iptv" && listings.has(ch.url)) return root.listedShows(ch, from, to)
     if (ch && ch.live)
-      return [{ live: true, id: ch.live.id, title: ch.live.title, start: root.windowStart - 3600, end: root.windowEnd + 3600 }]
+      return [{ live: true, id: ch.live.id, title: ch.live.title, start: from - 3600, end: to + 3600 }]
     if (!ch || ch.state !== "ready") return []
-    return Schedule.airing(root.lineupOf(ch), root.windowStart, root.windowEnd)
+    return Schedule.airing(root.lineupOf(ch), from, to)
   }
 
   // An IPTV channel's shows from its listings between two times, the gaps
@@ -2864,7 +2867,9 @@ Item {
   }
 
   function showAt(r, t) {
-    var shows = root.showsFor(r)
+    var shows = t >= root.windowStart && t < root.windowEnd
+      ? root.showsFor(r)
+      : root.lockedShows(root.channels[r], root.airingIn(r, t, t + 1), t - 3600, t + 3600)
     for (var i = 0; i < shows.length; i++)
       if (t >= shows[i].start && t < shows[i].end) return shows[i]
     return shows.length ? shows[0] : null

@@ -1064,6 +1064,30 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // showAt(r, t) returns the show at t even when the guide window is scrolled ahead (slotOffset > 0)
+  {
+    const showAt = new Function("root", "r", "t", block(guideSrc, "function showAt(r, t) {"))
+    const airingIn = guideSrc.includes("function airingIn(r, from, to) {")
+      ? new Function("root", "listings", "Schedule", "r", "from", "to", block(guideSrc, "function airingIn(r, from, to) {"))
+      : null
+    const showsFor = new Function("root", "r", block(guideSrc, "function showsFor(r) {"))
+    const airingFor = new Function("root", "listings", "Schedule", "r", block(guideSrc, "function airingFor(r) {"))
+    const nowShow = { id: "v1", title: "On Now", start: 1000, end: 2800 }
+    const laterShow = { id: "v2", title: "Three Hours Later", start: 10800, end: 12600 }
+    const ch = { kind: "youtube", name: "News", state: "ready" }
+    const Schedule = { airing: (_l, from, to) => [nowShow, laterShow].filter(s => s.end > from && s.start < to) }
+    const listings = { has: () => false }
+    const root = {
+      channels: [ch], windowStart: 10800, windowEnd: 18000,
+      lineupOf: () => [],
+      lockedShows: (_c, shows) => shows,
+      airingIn: (r, from, to) => airingIn(root, listings, Schedule, r, from, to),
+      airingFor: r => airingFor(root, listings, Schedule, r),
+      showsFor: r => showsFor(root, r),
+    }
+    assert.equal(showAt(root, 0, 1500).title, "On Now", "showAt(r, now) returns current show even when guide window is scrolled ahead")
+    assert.equal(showAt(root, 0, 11000).title, "Three Hours Later", "showAt(r, t) inside scrolled window still returns the scrolled show")
+  }
 }
 
 console.log("look: all good")
