@@ -314,15 +314,18 @@ Item {
   }
 
   function seek(seconds) {
-    if (!pb.player || pb.closing || !pb.player.seekable) return
+    if (!pb.player || pb.closing || !pb.player.seekable || !(pb.player.duration > 0) || !isFinite(seconds)) return
     var to = Math.max(0, Math.min(pb.player.duration - 1000, pb.player.position + seconds * 1000))
     pb.player.position = to
+    pb.position = to / 1000
     pb.event("seeked")
   }
   // to a point, in seconds from the start (the phone's card bar)
   function seekTo(seconds) {
     if (!pb.player || pb.closing || !pb.player.seekable || !(pb.player.duration > 0) || !isFinite(seconds)) return
-    pb.player.position = Math.max(0, Math.min(pb.player.duration - 1000, seconds * 1000))
+    var to = Math.max(0, Math.min(pb.player.duration - 1000, seconds * 1000))
+    pb.player.position = to
+    pb.position = to / 1000
     pb.event("seeked")
   }
 
