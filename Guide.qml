@@ -6680,7 +6680,7 @@ Item {
     else if (row.key === "updateNotify") updatesItem.setOn(!updatesItem.on)
     else if (row.key === "home") { root.homeEnabled = !root.homeEnabled; root.saveSettings() }
     else if (row.key === "display") root.toggleDisplay()
-    else if (row.key === "awake") { if (!you) return "only the user, at the screen"; root.awake = AwakeRules.next(root.awake); root.saveSettings() }
+    else if (row.key === "awake") { if (!you) return "only the user, at the screen"; root.awake = root.cycle(AwakeRules.MODES, AwakeRules.checked(root.awake), d); root.saveSettings() }
     else if (row.key === "touch") root.setTouch(root.cycle(Touch.SETTINGS, root.touchSetting, d))
     else if (row.key === "remoteTemplate") {
       var tl = remoteTemplatesItem.list
@@ -6689,11 +6689,11 @@ Item {
       remoteTemplatesItem.setDefault(tl[((at < 0 ? 0 : at) + (d < 0 ? tl.length - 1 : 1)) % tl.length].id)
     }
     else if (row.key === "saverOn") { if (!you) return "only the user, at the screen"; root.setSaver({ on: !screenSaverItem.settings.on }) }
-    else if (row.key === "saverAfter") root.setSaver({ after: SaverRules.next(SaverRules.AFTER, screenSaverItem.settings.after) })
-    else if (row.key === "saverPictures") root.setSaver({ pictures: SaverRules.next(SaverRules.PICTURES, screenSaverItem.settings.pictures) })
-    else if (row.key === "saverEvery") root.setSaver({ every: SaverRules.next(SaverRules.EVERY, screenSaverItem.settings.every) })
-    else if (row.key === "saverClock") root.setSaver({ clock: SaverRules.next(SaverRules.CLOCK, screenSaverItem.settings.clock) })
-    else if (row.key === "shortcut") { root.shortcut = Shortcut.CHOICES[(Shortcut.CHOICES.indexOf(root.shortcut) + 1) % Shortcut.CHOICES.length]; root.saveSettings() }
+    else if (row.key === "saverAfter") root.setSaver({ after: root.cycle(SaverRules.AFTER, screenSaverItem.settings.after, d) })
+    else if (row.key === "saverPictures") root.setSaver({ pictures: root.cycle(SaverRules.PICTURES, screenSaverItem.settings.pictures, d) })
+    else if (row.key === "saverEvery") root.setSaver({ every: root.cycle(SaverRules.EVERY, screenSaverItem.settings.every, d) })
+    else if (row.key === "saverClock") root.setSaver({ clock: root.cycle(SaverRules.CLOCK, screenSaverItem.settings.clock, d) })
+    else if (row.key === "shortcut") { root.shortcut = root.cycle(Shortcut.CHOICES, root.shortcut, d); root.saveSettings() }
     else if (row.key === "barIcon") { root.barIcon = !root.barIcon; root.saveSettings() }
     else if (row.key === "videos") root.setVideos(!videos.enabled, "")
     else if (row.key === "recOn") {
@@ -6702,11 +6702,11 @@ Item {
       root.settingsArmed = ""
       if (dvr.settings.on) dvr.turnOff(); else dvr.set({ on: true })
     }
-    else if (row.key === "recKeepFree") dvr.set({ keepFree: DvrRules.next([0].concat(DvrRules.KEEP_FREE), dvr.settings.keepFree) })
-    else if (row.key === "recQuality") dvr.set({ quality: DvrRules.next([0].concat(DvrRules.QUALITIES), dvr.settings.quality) })
-    else if (row.key === "recAtOnce") dvr.set({ atOnce: DvrRules.next(DvrRules.AT_ONCE, dvr.settings.atOnce) })
-    else if (row.key === "recPadding") dvr.set({ padding: (dvr.settings.padding + 1) % DvrRules.PADDINGS.length })
-    else if (row.key === "recPause") dvr.set({ timeshift: DvrRules.next(Ts.MINUTES, dvr.settings.timeshift) })
+    else if (row.key === "recKeepFree") dvr.set({ keepFree: root.cycle([0].concat(DvrRules.KEEP_FREE), dvr.settings.keepFree, d) })
+    else if (row.key === "recQuality") dvr.set({ quality: root.cycle([0].concat(DvrRules.QUALITIES), dvr.settings.quality, d) })
+    else if (row.key === "recAtOnce") dvr.set({ atOnce: root.cycle(DvrRules.AT_ONCE, dvr.settings.atOnce, d) })
+    else if (row.key === "recPadding") dvr.set({ padding: (dvr.settings.padding + (d < 0 ? -1 : 1) + DvrRules.PADDINGS.length) % DvrRules.PADDINGS.length })
+    else if (row.key === "recPause") dvr.set({ timeshift: root.cycle(Ts.MINUTES, dvr.settings.timeshift, d) })
     else if (row.key === "lineup") { root.lineupMode = root.lineupMode === "latest" ? "daily" : "latest"; root.saveSettings() }
     else if (row.key === "skill") root.setAgentSkill(!root.agentSkill)
     else if (row.key === "apps") { if (appsStore.on) appsStore.setOn(false); else root.askApps(by) }
