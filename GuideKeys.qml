@@ -191,12 +191,12 @@ Item {
       event.accepted = true
       return
     }
-    if (!guide.watching && guide.screen === "guide" && k === Qt.Key_H && !guide.managing && guide.homeEnabled) {
+    if (!guide.watching && !guide.dialog && guide.screen === "guide" && k === Qt.Key_H && !guide.managing && guide.homeEnabled) {
       guide.openHome()
       event.accepted = true
       return
     }
-    if (!guide.watching && guide.screen !== "search" && (k === Qt.Key_Question || (k === Qt.Key_H && !guide.managing))) {
+    if (!guide.watching && !guide.dialog && guide.screen !== "search" && (k === Qt.Key_Question || (k === Qt.Key_H && !guide.managing))) {
       guide.openHelp()
       event.accepted = true
       return
