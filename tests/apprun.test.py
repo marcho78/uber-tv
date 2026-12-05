@@ -3611,6 +3611,68 @@ class StreamRedirects(unittest.IsolatedAsyncioTestCase):
             await h.stop()
             net.exchange = real
 
+    def test_sdk_preregisters_call_and_flow_before_thread_starts(self):
+        import io, sys, threading
+        sdk_dir = os.path.join(ROOT, "apps", "sdk")
+        if sdk_dir not in sys.path:
+            sys.path.insert(0, sdk_dir)
+        import uber_tv
+        app = uber_tv.App()
+        saw_over = []
+
+        @app.home
+        def home():
+            saw_over.append(uber_tv._local.owner.over)
+            return uber_tv.Screen("ok")
+
+        @app.sign_in
+        def sign_in(flow):
+            pass
+
+        delayed = []
+        real_thread = threading.Thread
+        real_send = uber_tv._send
+        real_exit = os._exit
+
+        class DeferredThread:
+            def __init__(self, target, args=(), daemon=True):
+                self.target, self.args = target, args
+            def start(self):
+                delayed.append(self)
+
+        lines = [
+            json.dumps({"t": "hello", "api": 4, "locale": "en-US"}) + "\n",
+            json.dumps({"t": "call", "id": 101, "method": "home", "args": {}, "deadline": 10000}) + "\n",
+            json.dumps({"t": "cancel", "id": 101}) + "\n",
+            json.dumps({"t": "call", "id": 102, "method": "signIn", "args": {"flow": "f" * 32, "how": "password"}, "deadline": 10000}) + "\n",
+            json.dumps({"t": "credentials", "flow": "f" * 32, "username": "u", "password": "p"}) + "\n",
+        ]
+        sent = []
+        uber_tv._calls.clear()
+        uber_tv._flows.clear()
+        orig_stdin = sys.stdin
+        try:
+            sys.stdin = io.TextIOWrapper(io.BytesIO("".join(lines).encode("utf-8")), encoding="utf-8")
+            threading.Thread = DeferredThread
+            uber_tv._send = sent.append
+            os._exit = lambda code: (_ for _ in ()).throw(SystemExit(code))
+            try:
+                app.run()
+            except SystemExit:
+                pass
+            self.assertIn(101, uber_tv._calls, "call must be registered on stdin loop before worker runs")
+            self.assertTrue(uber_tv._calls[101].over, "cancel arriving before worker runs must mark call over")
+            self.assertIn("f" * 32, uber_tv._flows, "sign-in flow must be registered on stdin loop before worker runs")
+            self.assertTrue(uber_tv._flows["f" * 32]._got.is_set(), "credentials arriving before worker runs must not be dropped")
+            self.assertEqual(uber_tv._flows["f" * 32]._typed, ("u", "p"))
+        finally:
+            sys.stdin = orig_stdin
+            threading.Thread = real_thread
+            uber_tv._send = real_send
+            os._exit = real_exit
+            uber_tv._calls.clear()
+            uber_tv._flows.clear()
+
 
 if __name__ == "__main__":
     try:
