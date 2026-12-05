@@ -742,6 +742,25 @@ class DeveloperTools(AppFiles):
         with open(os.path.join(self.publisher, "history.json")) as f:
             self.assertIn("tv.alex.clock", json.load(f)["apps"])
 
+    def test_app_revoke_handles_api3_and_dual_sign_in_permissions(self):
+        self.initialize()
+        for api, perms, app_id in [
+            (3, {"net": ["api.example.com"]}, "tv.alex.api3"),
+            (4, {"server": {"label": "Server"}, "signIn": ["code", "password"]}, "tv.alex.dual"),
+        ]:
+            app_dir = os.path.join(self.folder, app_id)
+            os.makedirs(app_dir, exist_ok=True)
+            with open(os.path.join(app_dir, "app.json"), "w") as f:
+                json.dump({"id": app_id, "name": "Rev", "version": "1.0.0", "api": api, "kind": "app",
+                           "author": "Alex", "description": "Revoke test", "color": "#112233",
+                           "main": "main.py", "permissions": perms}, f)
+            with open(os.path.join(app_dir, "main.py"), "w") as f:
+                f.write("from uber_tv import app\napp.run()\n")
+            helper.do_app_file(app_dir, self.publisher, "https://updates.example.com/" + app_id + "/")
+            revoked = helper.do_app_revoke(self.publisher, app_id, "1.0.0", "withdrawn")
+            self.assertTrue(revoked["ok"])
+            self.assertEqual(revoked["revoked"], [{"version": "1.0.0", "reason": "withdrawn"}])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
