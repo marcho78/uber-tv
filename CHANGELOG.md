@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Turning Recordings off and back on immediately reschedules existing series rules, and turning it off halts in-flight series batches/retries.** Previously series rules stayed unscheduled until the next 12-hour listings refresh or restart, while queued retry batches could still schedule episodes while Recordings was off.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

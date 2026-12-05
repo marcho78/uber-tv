@@ -1346,4 +1346,68 @@ assert.match(dvrQml, /r\.start\(\["\/usr\/bin\/python3", "-I", dvr\.helper\]\.co
   assert.match(read("ui/TvScreen.qml"), /guide\.reception !== "on" \|\| vodBar\.held\)/, "it stays while the pointer's on it")
 }
 
+// ---- toggling Recordings off -> on reschedules series; turnOff stops in-flight batches ----
+{
+  const dvrSrc = read("DVR.qml")
+  const setFn = new Function("dvr", "guide", "Dvr", "changes", block(dvrSrc, "function set(changes) {"))
+  const stopSeriesFn = dvrSrc.includes("function stopSeries() {")
+    ? new Function("dvr", "seriesRetry", "seriesFullRetry", block(dvrSrc, "function stopSeries() {"))
+    : () => {}
+  const sendSeriesFn = new Function("dvr", "Dvr", "seriesRetry", "seriesFullRetry", "slots", "from", "more", block(dvrSrc, "function sendSeries(slots, from, more) {"))
+
+  // Part A: off -> on calls updateSeries(), on -> off stops pending retries
+  let updated = 0, retryStops = 0, fullStops = 0
+  const retry = { restart() { retryStops -= 100 }, stop() { retryStops++ } }
+  const fullRetry = { restart() {}, stop() { fullStops++ } }
+  const guide = { recAsked: false, saveSettings() {} }
+  const dvr = {
+    settings: Object.assign(D.defaults(), { on: true }),
+    seriesPending: { slots: [1], from: 0, more: false },
+    seriesAgain: true,
+    seriesFull: true,
+    seriesBusy: false,
+    seriesPassed: {},
+    placeInfo: null,
+    checkPlace() {},
+    sayLimit() {},
+    stopSeries() { stopSeriesFn(dvr, retry, fullRetry) },
+    updateSeries() { updated++ }
+  }
+  setFn(dvr, guide, D, { on: false })
+  assert.equal(dvr.settings.on, false)
+  assert.equal(dvr.seriesPending, null, "turning Recordings off clears pending series retry")
+  assert.equal(retryStops, 1, "turning Recordings off stops seriesRetry timer")
+  assert.equal(fullStops, 1, "turning Recordings off stops seriesFullRetry timer")
+  setFn(dvr, guide, D, { on: true })
+  assert.equal(dvr.settings.on, true)
+  assert.equal(updated, 1, "turning Recordings back on reschedules existing series rules")
+
+  // Part B: in-flight sendSeries batch stops chaining/retrying after Recordings turns off
+  const calls = []
+  let retryRestarts = 0
+  const retry2 = { restart() { retryRestarts++ }, stop() {} }
+  const dvr2 = {
+    settings: Object.assign(D.defaults(), { on: true }),
+    seriesBusy: true,
+    seriesPending: null,
+    seriesFull: false,
+    seriesAgain: false,
+    seriesPassed: {},
+    call(args, stdin, cb) { calls.push({ args, cb }) },
+    stopSeries() { stopSeriesFn(dvr2, retry2, fullRetry) },
+    sendSeries(slots, from, more) { sendSeriesFn(dvr2, D, retry2, fullRetry, slots, from, more) },
+    refresh() {},
+    updateSeries() {}
+  }
+  const slots200 = Array.from({ length: 150 }, (_, i) => ({ rule: "r1", title: "Show", ep: "E" + i, sub: "", showStart: 1000 + i }))
+  dvr2.sendSeries(slots200, 0, false)
+  assert.equal(calls.length, 1, "first batch sent while on")
+  dvr2.settings.on = false
+  calls[0].cb({ ok: true, slots: Array.from({ length: 100 }, (_, i) => ({ ok: true, id: "id" + i })) })
+  assert.equal(calls.length, 1, "second batch is not sent after Recordings turns off")
+  assert.equal(dvr2.seriesBusy, false, "seriesBusy clears when aborted by Recordings off")
+  assert.equal(retryRestarts, 0, "no retry scheduled while Recordings is off")
+  assert.match(dvrSrc, /if \(p && dvr\.settings\.on\) dvr\.sendSeries\(/, "seriesRetry timer also checks dvr.settings.on")
+}
+
 console.log("dvr (guide): all good")
