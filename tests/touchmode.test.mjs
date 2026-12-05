@@ -441,8 +441,8 @@ for (const f of ["ui/ChannelTable.qml", "ui/FlapBoard.qml"]) {
   const area = grid.slice(at, at + 1200)
   const tap = new Function("guide", "rowItem", "cell", "chosen", "mouse", block(area, "onClicked: function(mouse) {"))
   const hold = new Function("guide", "rowItem", "cell", "mouse", block(area, "onPressAndHold: function(mouse) {"))
-  const make = () => fingerGuide({ row: 2, cursorTime: 0, windowStart: 1000, watched: [], choices: 0,
-                                   watch(r) { this.watched.push(r) }, openShowChoices() { this.choices++ } })
+  const make = (managing = false) => fingerGuide({ managing, row: 2, cursorTime: 0, windowStart: 1000, watched: [], marked: [], choices: 0,
+                                                   watch(r) { this.watched.push(r) }, toggleMark(r) { this.marked.push(r) }, openShowChoices() { this.choices++ } })
   let g = make(); tap(g, { r: 5 }, { modelData: { start: 1600 } }, false, FINGER)
   assert.deepEqual([g.row, g.cursorTime, g.watched], [5, 1600, []], "a first tap chooses the show")
   g = make(); tap(g, { r: 5 }, { modelData: { start: 400 } }, false, FINGER)
@@ -451,10 +451,16 @@ for (const f of ["ui/ChannelTable.qml", "ui/FlapBoard.qml"]) {
   assert.deepEqual(g.watched, [5], "a tap on the one chosen watches it")
   g = make(); tap(g, { r: 5 }, { modelData: { start: 1600 } }, true, MOUSE)
   assert.deepEqual(g.watched, [], "a mouse's click only chooses, tablet mode on")
-  assert.match(area, /onDoubleClicked: guide\.watch\(rowItem\.r\)/)
+  g = make(true); tap(g, { r: 5 }, { modelData: { start: 1600 } }, true, FINGER)
+  assert.deepEqual([g.row, g.watched, g.marked], [5, [], [5]], "in the manager a tap on a show cell marks instead of watching")
+  g = make(true); tap(g, { r: 5 }, { modelData: { start: 1600 } }, false, MOUSE)
+  assert.deepEqual([g.row, g.watched, g.marked], [5, [], [5]], "in the manager a mouse click on a show cell marks")
+  assert.match(area, /onDoubleClicked: if \(!guide\.managing\) guide\.watch\(rowItem\.r\)/)
   assert.match(area, /readonly property bool chosen: guide\.row === rowItem\.r && !!guide\.selected && guide\.selected\.start === cell\.modelData\.start/)
   g = make(); hold(g, { r: 7 }, { modelData: { start: 1600 } }, FINGER)
   assert.deepEqual([g.row, g.cursorTime, g.choices], [7, 1600, 1], "a held finger: its choices")
+  g = make(true); hold(g, { r: 7 }, { modelData: { start: 1600 } }, FINGER)
+  assert.deepEqual([g.row, g.choices], [2, 0], "in the manager a held finger does not open show choices")
   g = make(); hold(g, { r: 7 }, { modelData: { start: 1600 } }, MOUSE)
   assert.deepEqual([g.row, g.choices], [2, 0], "a held mouse button: nothing, tablet mode on")
   // the drag: a finger's only

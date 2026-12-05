@@ -355,13 +355,14 @@ Item {
               // with a click and watches with a double click
               readonly property bool chosen: guide.row === rowItem.r && !!guide.selected && guide.selected.start === cell.modelData.start
               onClicked: function(mouse) {
-                if (guide.isFinger(mouse) && chosen) { guide.watch(rowItem.r); return }
+                if (guide.isFinger(mouse) && !guide.managing && chosen) { guide.watch(rowItem.r); return }
                 guide.row = rowItem.r
                 guide.cursorTime = Math.max(cell.modelData.start, guide.windowStart)
+                if (guide.managing) guide.toggleMark(rowItem.r)
               }
-              onDoubleClicked: guide.watch(rowItem.r)
+              onDoubleClicked: if (!guide.managing) guide.watch(rowItem.r)
               onPressAndHold: function(mouse) {
-                if (!guide.isFinger(mouse)) return
+                if (guide.managing || !guide.isFinger(mouse)) return
                 guide.row = rowItem.r
                 guide.cursorTime = Math.max(cell.modelData.start, guide.windowStart)
                 guide.openShowChoices()
