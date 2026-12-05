@@ -86,6 +86,27 @@ def reset():
 # ---- reading ----
 reset()
 check("plain listings are read and matched", titles(write("plain.xml", LISTING)) == (1, ["News at noon", "The afternoon"]))
+# specific @feed suffixes (@Pacific, @KCCI) must not hijack generic/East channels
+feed_xml = (b'<?xml version="1.0"?><tv>'
+            b'<channel id="HBO.us@Pacific"><display-name>HBO Pacific</display-name></channel>'
+            b'<channel id="HBO.us"><display-name>HBO</display-name></channel>'
+            b'<channel id="CBS.us@KCCI"><display-name>CBS KCCI</display-name></channel>'
+            b'<programme start="20261018120000 +0000" stop="20261018130000 +0000" channel="HBO.us@Pacific"><title>West Show</title></programme>'
+            b'<programme start="20261018120000 +0000" stop="20261018130000 +0000" channel="HBO.us"><title>East Show</title></programme>'
+            b'<programme start="20261018120000 +0000" stop="20261018130000 +0000" channel="CBS.us@KCCI"><title>Local KCCI</title></programme>'
+            b'</tv>')
+feed_chs = [
+    {"url": "http://iptv.example/hbo-east", "name": "HBO", "tvgId": "HBO.us"},
+    {"url": "http://iptv.example/hbo-west", "name": "HBO", "tvgId": "HBO.us@Pacific"},
+    {"url": "http://iptv.example/cbs", "name": "CBS", "tvgId": "CBS.us"},
+]
+_, _, feed_shows = epg.read(write("feeds.xml", feed_xml), epg.Matcher(feed_chs), START, END, set())
+check("generic HBO.us matches East, not HBO.us@Pacific",
+      [s[2] for s in feed_shows.get("http://iptv.example/hbo-east", [])] == ["East Show"], feed_shows)
+check("HBO.us@Pacific keeps its Pacific feed",
+      [s[2] for s in feed_shows.get("http://iptv.example/hbo-west", [])] == ["West Show"], feed_shows)
+check("local affiliate CBS.us@KCCI does not hijack generic CBS.us",
+      "http://iptv.example/cbs" not in feed_shows, feed_shows)
 check("gzipped listings too", titles(write("g.xml.gz", gzip.compress(LISTING))) == (1, ["News at noon", "The afternoon"]))
 check("xz'd listings too", titles(write("x.xml.xz", lzma.compress(LISTING))) == (1, ["News at noon", "The afternoon"]))
 half = len(LISTING) // 2

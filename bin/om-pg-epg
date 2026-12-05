@@ -262,7 +262,7 @@ class Matcher:
                 continue
             feed = tvg.split("@")[1].lower() if "@" in tvg else ""
             specific = feed not in GENERIC_FEEDS
-            self.feeds[url] = feed_words(name, tvg.split("@")[0])
+            self.feeds[url] = feed_words(name, tvg)
             if tvg:
                 self.exact.setdefault(tvg.lower(), []).append(url)
                 if not specific:
@@ -275,10 +275,15 @@ class Matcher:
     def candidates(self, xid, names):
         """[(score, url)] for a listings channel"""
         out = {}
-        for url in self.exact.get(xid.lower(), []) + self.exact.get(xid.split("@")[0].lower(), []):
+        xfeed = xid.split("@")[1].lower() if "@" in xid else ""
+        xspecific = xfeed not in GENERIC_FEEDS
+        exact_urls = list(self.exact.get(xid.lower(), []))
+        if not xspecific:
+            exact_urls += self.exact.get(xid.split("@")[0].lower(), [])
+        for url in exact_urls:
             out[url] = 3
         base, country = split_id(xid)
-        for k in {base} | {key(n) for n in names}:
+        for k in ({key(n) for n in names} if xspecific else ({base} | {key(n) for n in names})):
             if not k:
                 continue
             for url in self.keys.get((k, country), []) + (self.keys.get((k, ""), []) if country else []):
