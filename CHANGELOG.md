@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Long HLS recordings and timeshift no longer fail mid-show with HTTP 404.** `lib/dvrproxy.py` now refreshes token LRU order on lookup and pins active sub-playlist tokens alongside the root playlist so high-segment-count streams cannot evict the variant playlist token ffmpeg polls.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

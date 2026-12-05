@@ -36,7 +36,8 @@ PLAYLIST_MAX = 4 * 1024 * 1024
 KEY_MAX = 64 * 1024
 TIMEOUT = 20
 SLOTS = 8
-TOKENS_MAX = 4000           # a live playlist names new segments for hours: the oldest are forgotten
+TOKENS_MAX = 4000
+PLAYLISTS_MAX = 64           # a live playlist names new segments for hours: the oldest are forgotten
 CHUNK = 64 * 1024
 # a segment's extension as ffmpeg checks it (allowed_segment_extensions, extension_picky)
 MEDIA_EXT = {".ts", ".m4s", ".mp4", ".m4v", ".m4a", ".aac", ".ac3", ".ec3", ".eac3", ".mp3", ".mpg", ".mpeg",
@@ -125,6 +126,7 @@ class Relay:
         self.secret = secrets.token_urlsafe(18)
         self.lock = threading.Lock()
         self.tokens = collections.OrderedDict()   # token -> (url, kind)
+        self.playlists = collections.OrderedDict()  # active HLS playlist tokens protected from eviction
         self.by_url = {}
         self.slots = threading.BoundedSemaphore(SLOTS)
         self.opener = opener()
@@ -180,18 +182,32 @@ class Relay:
             token = secrets.token_urlsafe(12) + ext
             self.tokens[token] = (url, kind)
             self.by_url[(url, kind)] = token
-            while len(self.tokens) > TOKENS_MAX:
+            tries = len(self.tokens)
+            while len(self.tokens) > TOKENS_MAX and tries > 0:
+                tries -= 1
                 old, (old_url, old_kind) = next(iter(self.tokens.items()))
-                if old == self.root:
+                if old == self.root or old in self.playlists:
                     self.tokens.move_to_end(old)
                     continue
                 del self.tokens[old]
                 self.by_url.pop((old_url, old_kind), None)
             return token
 
+    def pin_playlist(self, token):
+        with self.lock:
+            if token not in self.tokens:
+                return
+            self.playlists[token] = True
+            self.playlists.move_to_end(token)
+            while len(self.playlists) > PLAYLISTS_MAX:
+                self.playlists.popitem(last=False)
+
     def lookup(self, token):
         with self.lock:
-            return self.tokens.get(token)
+            found = self.tokens.get(token)
+            if found is not None:
+                self.tokens.move_to_end(token)
+            return found
 
     def point(self, uri, base, kind):
         full = urllib.parse.urljoin(base, uri.strip())
@@ -218,7 +234,8 @@ class Relay:
 
     def serve(self, h):
         parts = h.path.split("?", 1)[0].split("/")
-        found = self.lookup(parts[2]) if len(parts) == 3 and hmac.compare_digest(parts[1], self.secret) else None
+        token = parts[2] if len(parts) == 3 and hmac.compare_digest(parts[1], self.secret) else None
+        found = self.lookup(token) if token else None
         if not found:
             return self.fail(h, 404)
         url, kind = found
@@ -244,6 +261,7 @@ class Relay:
                 listish = "mpegurl" in ctype.lower() or head.startswith(b"#EXTM3U") \
                     or os.path.splitext(urllib.parse.urlsplit(final).path)[1].lower() in (".m3u8", ".m3u")
                 if listish and kind != "key":
+                    self.pin_playlist(token)
                     body = head + resp.read(PLAYLIST_MAX + 1 - len(head))
                     if len(body) > PLAYLIST_MAX:
                         return self.fail(h, 502)
