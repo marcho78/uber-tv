@@ -516,7 +516,10 @@ function check(given) {
   if (controlsIn(t.layout.portrait).indexOf("collapse") >= 0) { dropped.push("layout.portrait: collapse (only in layout.expanded)"); t.layout.portrait = without(t.layout.portrait, "collapse") }
   if (t.layout.expanded) {
     if (controlsIn(t.layout.expanded).indexOf("expand") >= 0) { dropped.push("layout.expanded: expand (only in layout.portrait)"); t.layout.expanded = without(t.layout.expanded, "expand") }
-    if (controlsIn(t.layout.expanded).indexOf("collapse") < 0) dropped.push("layout.expanded has no collapse control (BACK on the phone can't close it either)")
+    if (!t.layout.expanded.length) {
+      delete t.layout.expanded
+      if (controlsIn(t.layout.portrait).indexOf("expand") >= 0) { dropped.push("expand (there's no layout.expanded)"); t.layout.portrait = without(t.layout.portrait, "expand") }
+    } else if (controlsIn(t.layout.expanded).indexOf("collapse") < 0) dropped.push("layout.expanded has no collapse control (BACK on the phone can't close it either)")
   }
   if (!t.layout.portrait.length) return { error: "layout.portrait: at least one row with a control", dropped: dropped }
   if (layout.landscape !== undefined) {

@@ -239,6 +239,19 @@ const dropped = (given) => { const r = R.check(given); assert.ok(!r.error, r.err
   }
 }
 
+// ---- layout.expanded emptied after stripping "expand" is removed cleanly ----
+{
+  const r = R.check({
+    id: "t-exp", name: "Empty Expanded",
+    layout: {
+      portrait: [{ row: ["power", "expand"], height: 10 }],
+      expanded: [{ row: ["expand"], height: 10 }]
+    }
+  })
+  assert.equal(r.template.layout.expanded, undefined, "emptied layout.expanded is deleted, not left as []")
+  assert.equal(r.template.layout.portrait[0].row.some((it) => it.control === "expand"), false, "orphaned expand control is removed from portrait")
+}
+
 // ---- for agents ----
 {
   const c = R.controls()
