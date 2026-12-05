@@ -48,29 +48,44 @@ Row {
   // (a hint for touch only, like Nav rail's button, isn't a key)
   Repeater {
     model: hints.touching ? [] : (hints.model || []).filter(function(h) { return !h || h.touchOnly !== true })
-    delegate: Row {
+    delegate: Item {
       id: hint
       required property var modelData
-      spacing: hints.size * 0.25
+      readonly property bool clickable: !!hints.touchGuide && !!modelData && !!modelData.touch
+                                        && (typeof modelData.touch.run === "function" || typeof modelData.touch.key === "number")
+      width: hintRow.implicitWidth
+      height: hintRow.implicitHeight
 
-      Repeater {
-        model: modelData.keys
-        delegate: Loader {
-          required property string modelData
+      Row {
+        id: hintRow
+        spacing: hints.size * 0.25
+
+        Repeater {
+          model: hint.modelData.keys
+          delegate: Loader {
+            required property string modelData
+            anchors.verticalCenter: parent.verticalCenter
+            // "+" and "/" between keys join them; on its own, "/" is the slash key
+            sourceComponent: (modelData === "+" || modelData === "/") && hint.modelData.keys.length > 1 ? joiner : keycap
+            property string key: modelData
+          }
+        }
+
+        Label {
           anchors.verticalCenter: parent.verticalCenter
-          // "+" and "/" between keys join them; on its own, "/" is the slash key
-          sourceComponent: (modelData === "+" || modelData === "/") && hint.modelData.keys.length > 1 ? joiner : keycap
-          property string key: modelData
+          leftPadding: hint.modelData.keys.length ? hints.size * 0.15 : 0
+          text: hint.modelData.label
+          s: hints.labelStyle
+          unit: hints.size
+          color: hints.textColor
         }
       }
 
-      Label {
-        anchors.verticalCenter: parent.verticalCenter
-        leftPadding: modelData.keys.length ? hints.size * 0.15 : 0
-        text: modelData.label
-        s: hints.labelStyle
-        unit: hints.size
-        color: hints.textColor
+      MouseArea {
+        anchors.fill: parent
+        enabled: hint.clickable
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: hints.touchGuide.touchPress(hint.modelData.touch)
       }
     }
   }
