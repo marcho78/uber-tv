@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Delegate initial stream origin validation in `om-pg-apprun` `Runtime.run_stream()` to `self.open(..., rules=rules)` so refused stream attempts are recorded in Activity and permitted `net` hosts sharing an origin with `server` are not falsely rejected.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
