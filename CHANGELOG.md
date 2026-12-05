@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Opening a library or search item's details no longer logs `TypeError` warnings.** `DetailBox.qml` guarded title, subtitle and description bindings on `details.card` while reading `details.shown`, which evaluates after `card` updates when opening a card.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

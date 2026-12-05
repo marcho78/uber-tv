@@ -16,7 +16,7 @@ Box {
 
   readonly property var card: guide.libDetail
   readonly property bool series: !!card && card.kind === "series"
-  readonly property var episode: series ? card.episodes[guide.libEpisode] : null
+  readonly property var episode: series && card ? card.episodes[guide.libEpisode] : null
   readonly property string playId: !card ? "" : series ? (episode ? episode.id : "") : card.id
   readonly property real resume: playId ? guide.libResumeAt(playId) : 0
   readonly property bool recording: !!card && card.kind === "recording"
@@ -72,7 +72,7 @@ Box {
 
       Label {
         width: parent.width
-        text: details.card ? guide.showTitle(details.shown.title) : ""
+        text: details.shown ? guide.showTitle(details.shown.title) : ""
         s: guide.look.boxTitle
         unit: details.u
         sizeFactor: 1.35
@@ -83,7 +83,7 @@ Box {
       Label {
         width: parent.width
         visible: text !== ""
-        text: !details.card ? "" : details.series ? details.card.sub : (details.shown.entry || {}).subtitle || details.shown.sub || ""
+        text: !details.shown ? "" : details.series ? details.shown.sub : (details.shown.entry || {}).subtitle || details.shown.sub || ""
         s: guide.look.vodInfo
         unit: details.u
         sizeFactor: 1.15
@@ -91,7 +91,7 @@ Box {
       Label {
         width: parent.width
         visible: text !== ""
-        text: !details.card ? "" : details.series ? (details.episode ? details.episode.description : "") : (details.shown.entry || {}).description || ""
+        text: !details.shown ? "" : details.series ? (details.episode ? details.episode.description : "") : (details.shown.entry || {}).description || ""
         s: guide.look.boxText
         unit: details.u
         sizeFactor: 1.12
@@ -149,7 +149,7 @@ Box {
         height: visible ? Math.min(count, 5) * (rowH + spacing) : 0
         clip: true
         spacing: Math.round(details.u * 0.3)
-        model: details.series ? details.card.episodes : []
+        model: details.series && details.card ? details.card.episodes : []
         currentIndex: guide.libEpisode
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 0
