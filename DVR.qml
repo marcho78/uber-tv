@@ -260,9 +260,18 @@ Scope {
   // one refused because the list is full is tried again in 5 minutes (once
   // recordings are deleted it fits); the helper failing: that batch again
   // in 30 seconds
+  function stopSeries() {
+    dvr.seriesPending = null
+    dvr.seriesAgain = false
+    dvr.seriesFull = false
+    seriesRetry.stop()
+    seriesFullRetry.stop()
+  }
   function sendSeries(slots, from, more) {
+    if (!dvr.settings.on) { dvr.seriesBusy = false; dvr.stopSeries(); return }
     var batch = slots.slice(from, from + 100)
     dvr.call(["schedule"], JSON.stringify({ slots: batch }), function(res) {
+      if (!dvr.settings.on) { dvr.seriesBusy = false; dvr.stopSeries(); return }
       if (!res.ok || !Array.isArray(res.slots)) { dvr.seriesPending = { slots: slots, from: from, more: more }; seriesRetry.restart(); return }
       for (var i = 0; i < res.slots.length && i < batch.length; i++) {
         var one = res.slots[i]
@@ -289,7 +298,7 @@ Scope {
   Timer {
     id: seriesRetry
     interval: 30000
-    onTriggered: { var p = dvr.seriesPending; dvr.seriesPending = null; if (p) dvr.sendSeries(p.slots, p.from, p.more) }
+    onTriggered: { var p = dvr.seriesPending; dvr.seriesPending = null; if (p && dvr.settings.on) dvr.sendSeries(p.slots, p.from, p.more) }
   }
   Connections {
     target: dvr.listings
@@ -305,11 +314,14 @@ Scope {
     for (var c in changes) s[c] = changes[c]
     var placeChanged = JSON.stringify(s.place) !== JSON.stringify(dvr.settings.place)
     var was = dvr.settings.atOnce
+    var wasOn = dvr.settings.on
     dvr.settings = Dvr.checked(s)
     if (dvr.settings.on) guide.recAsked = true     // on: the strip has nothing to ask
     guide.saveSettings()
     if (placeChanged) { dvr.placeInfo = null; dvr.checkPlace() }
     if (dvr.settings.atOnce !== was) dvr.sayLimit()
+    if (!wasOn && dvr.settings.on && dvr.updateSeries) dvr.updateSeries()
+    else if (wasOn && !dvr.settings.on && dvr.stopSeries) dvr.stopSeries()
   }
 
   // How many may record at once, told to the helper (it starts them and
