@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Rapidly locking or unlocking multiple channels no longer drops earlier changes.** `ChannelLock.qml` now serializes `lock-save` requests and computes each change against the latest saved state, preventing concurrent saves from overwriting and silently unlocking earlier channels.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
