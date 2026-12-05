@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Pressing Left on an app's `ticker` row always opens the navigation rail even when a non-first item was normalized.** Previously `AppNav.move("left")` decremented across invisible ticker stops before returning `null`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

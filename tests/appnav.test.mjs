@@ -284,6 +284,7 @@ console.log("appnav: all passed")
   // a ticker remembered at a column it doesn't have: still its one stop
   const s2 = N.normalize(tm, { row: "news", item: "n3", line: 0, col: 2, cols: {} })
   assert.equal(N.current(tm, s2).thing.id, "n3")
+  assert.equal(N.move(tm, s2, "left"), null, "left on a ticker opens the nav rail even when a later item was normalized")
   assert.equal(N.placement("browse", "page"), "push", "a page goes on the stack")
   assert.deepEqual(N.lines(L.model({ kind: "page", value: { title: "A", sections: [] } }, env(600))), [], "and has no lines")
 }
