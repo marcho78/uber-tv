@@ -85,4 +85,35 @@ const body = (text, open) => {
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
 }
 
+// ---- AppPlayback fallback resets per-attempt playback state ----
+{
+  const apSrc = read("AppPlayback.qml")
+  const fnBody = name => {
+    const i = apSrc.indexOf(name)
+    assert.ok(i >= 0, "missing: " + name)
+    return body(apSrc, apSrc.indexOf("{", i))
+  }
+  const MediaPlayer = { PlayingState: 1, PausedState: 2 }
+  const events = []
+  let cb = null
+  const progressTimer = { last: 42, restart() {} }
+  const pb = {
+    session: { app: "tv.uber.jellyfin", rt: { call: (_m, _a, f) => { cb = f; return 1 } },
+               handle: "s1", epoch: 1, seq: 1, failed: 0, state: "playing", started: true, startApplied: true },
+    player: { failedOnce: false, dead: false, sessionEpoch: 1, playbackState: 1 },
+    buffering: false, paused: true, position: 95, duration: 3600,
+    attempt: url => { pb.player = { failedOnce: false, dead: false, sessionEpoch: 1, playbackState: 1, url } },
+    fail: () => { throw new Error("unexpected fail") },
+    event: s => events.push([pb.session.handle, s]),
+  }
+  new Function("pb", "progressTimer", "p", "why", fnBody("function failed(p, why) {"))(pb, progressTimer, pb.player, "codec error")
+  cb("play", { url: "http://127.0.0.1:9999/0123456789abcdef0123456789abcdef/media.m3u8", session: "s2", title: "M", subtitle: "", startAt: 0, live: false })
+  assert.equal(pb.session.started, false, "fallback resets session.started")
+  assert.equal(pb.paused, false, "fallback resets paused")
+  assert.equal(pb.position, 0, "fallback resets position")
+  assert.equal(pb.duration, 0, "fallback resets duration")
+  new Function("pb", "heard", "MediaPlayer", "progressTimer", "p", fnBody("function onState(p) {"))(pb, () => true, MediaPlayer, progressTimer, pb.player)
+  assert.deepEqual(events, [["s2", "started"]], "fallback emits started on PlayingState instead of skipping or emitting resumed")
+}
+
 console.log("playback: ok")
