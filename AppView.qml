@@ -440,7 +440,7 @@ Item {
     for (var k = 0; k < view.stack.length; k++) if (view.stack[k].result === vid && view.stack[k].kind === "screen") i = k
     if (i < 0) return
     var old = view.stack[i]
-    var by = {}
+    var by = Object.create(null)
     rows.forEach(function(r) { by[r.id] = r })
     var value = view.merged(old.value, { rows: old.value.rows.map(function(r) { return by[r.id] || r }) })
     var nv = view.merged(old, { value: value, tokens: view.tokensIn(value).length })
