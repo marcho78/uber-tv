@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Concurrent channel logo downloads no longer race on a shared `.part` file.** `bin/om-pg-streamer` now writes each download to a unique `tempfile.mkstemp` temp file before replacing the cached logo.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

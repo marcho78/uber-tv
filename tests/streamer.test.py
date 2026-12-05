@@ -145,5 +145,48 @@ check("?h=-480 is refused", get(base + "?h=-480") == 400 and len(asked) == n)
 check("the wrong secret is still a 404", get("/wrong/play/ccccccccccc.m3u8?h=480") == 404 and len(asked) == n)
 server.shutdown()
 
+# ---- concurrent logo() fetches do not race on a shared .part temp file ----
+import tempfile as _tf
+with _tf.TemporaryDirectory() as _td:
+    saved_logos, saved_fetcher = st.LOGOS, st.fetcher
+    st.LOGOS = st.pathlib.Path(_td)
+    st.logo_failed.clear()
+    barrier = threading.Barrier(2)
+
+    class _ImgResp:
+        headers = {"Content-Type": "image/png"}
+        def read(self, n=-1): return b"\x89PNG\r\n\x1a\n" + b"x" * 2048
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+
+    class _SlowOpener:
+        def open(self, req, timeout=0):
+            barrier.wait(timeout=5)
+            return _ImgResp()
+
+    st.fetcher = _SlowOpener()
+    orig_replace = st.os.replace
+    replace_barrier = threading.Barrier(2)
+
+    def _sync_replace(src, dst):
+        replace_barrier.wait(timeout=5)
+        return orig_replace(src, dst)
+
+    st.os.replace = _sync_replace
+    errs, outs = [], []
+    def _fetch_logo():
+        try:
+            outs.append(st.logo("ch_race", "https://yt3.ggpht.com/test.png"))
+        except Exception as e:
+            errs.append(e)
+    try:
+        ts = [threading.Thread(target=_fetch_logo), threading.Thread(target=_fetch_logo)]
+        for t in ts: t.start()
+        for t in ts: t.join()
+    finally:
+        st.os.replace = orig_replace
+        st.LOGOS, st.fetcher = saved_logos, saved_fetcher
+    check("concurrent logo downloads both succeed without racing on .part", not errs and len(outs) == 2 and all(len(b) == 2056 for b in outs), (errs, [len(b) for b in outs]))
+
 print("\n%d failed" % failures if failures else "\nall passed")
 sys.exit(1 if failures else 0)
