@@ -868,7 +868,7 @@ Item {
           model: lineItem.line.layout === "row" ? lineItem.line.items : []
           // a few cards past each end made ahead, between frames
           cacheBuffer: (lineItem.line.cellW || 0) * 3
-          currentIndex: Math.max(0, lineItem.col)
+          currentIndex: count > 0 ? Math.max(0, Math.min(count - 1, lineItem.heroCol)) : 0
           highlightRangeMode: ListView.ApplyRange
           preferredHighlightBegin: page.geo.margin
           preferredHighlightEnd: width - page.geo.margin - (lineItem.line.cardW || 0)
