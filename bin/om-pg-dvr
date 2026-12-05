@@ -564,13 +564,13 @@ def settle(root, r):
 def clean(text, limit=90):
     s = re.sub(r'[\x00-\x1f\x7f/\\:*?"<>|]+', " ", str(text or ""))
     s = re.sub(r"\s+", " ", s).strip().lstrip(".").strip()
-    b = s.encode()[:limit * 2]
-    s = b.decode("utf-8", "ignore")[:limit].strip()
+    b = s.encode("utf-8")[:limit]
+    s = b.decode("utf-8", "ignore").strip()
     return s
 
 
 def safe_name(name):
-    return isinstance(name, str) and 0 < len(name) <= 255 and "/" not in name and "\x00" not in name \
+    return isinstance(name, str) and 0 < len(name.encode("utf-8")) <= 255 and "/" not in name and "\x00" not in name \
         and not name.startswith(".") and name not in (".", "..")
 
 

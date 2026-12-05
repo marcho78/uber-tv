@@ -896,6 +896,16 @@ check("then done", dvr.load()["recordings"][vid]["state"] == "done" and len(said
 check("a recording keeps its provider (bounded, opaque)", dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "src:abcdefabcdef"}, int(time.time()))[0]["provider"] == "src:abcdefabcdef"
       and dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "http://evil/"}, int(time.time()))[0]["provider"] == "")
 
+# ---- UTF-8 filenames never exceed Linux NAME_MAX (255 bytes), even with .part.ts ----
+cjk_title = "日本語の長い番組タイトル" * 12
+cjk_chan = "テレビチャンネル名" * 10
+fname = dvr.file_name(cjk_title, cjk_chan, 1700000000, ".ts", lambda n: False)
+check("UTF-8 file_name fits within 255 bytes including .part suffix",
+      len(dvr.part_name(fname).encode("utf-8")) <= 255 and dvr.safe_name(fname),
+      len(dvr.part_name(fname).encode("utf-8")))
+check("safe_name rejects names > 255 UTF-8 bytes even if <= 255 chars",
+      not dvr.safe_name("あ" * 100), len(("あ" * 100).encode("utf-8")))
+
 shutil.rmtree(TMP, ignore_errors=True)
 up.shutdown()
 if failures:
