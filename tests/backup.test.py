@@ -215,6 +215,38 @@ with tempfile.TemporaryDirectory() as tmp:
         real_rename(os.path.join(where, "library.json"), os.path.join(config, "library.json"))
         os.rmdir(where)
 
+    # ---- a backup at MAX_ENTRIES restores cleanly (MANIFEST doesn't push it over) ----
+    saved_max = bk.MAX_ENTRIES
+    extra_dir = os.path.join(config, "themes", "maxtest")
+    try:
+        bk.MAX_ENTRIES = len(bk.parts(config)) + 2
+        write(os.path.join(extra_dir, "a.png"), b"\x89PNG\r\n\x1a\n1")
+        write(os.path.join(extra_dir, "b.png"), b"\x89PNG\r\n\x1a\n2")
+        check("config has exactly MAX_ENTRIES files", len(bk.parts(config)) == bk.MAX_ENTRIES, len(bk.parts(config)))
+        made = bk.backup("0.1.0-beta")
+        check("backup at MAX_ENTRIES succeeds", made.get("ok") is True, made)
+        got = bk.restore(os.path.basename(made["file"]))
+        check("restore accepts a backup made at MAX_ENTRIES", got.get("ok") is True, got)
+        os.unlink(made["file"])
+        # one config file over MAX_ENTRIES is still refused
+        over = crafted("uber-tv-backup-2001-01-01-000010.tar.gz",
+                       [("config/channels.json", good, "file")] +
+                       [("config/themes/over/%d.png" % i, b"\x89PNG\r\n\x1a\n", "file") for i in range(bk.MAX_ENTRIES)])
+        try:
+            bk.restore(over)
+            check("restore still refuses more than MAX_ENTRIES config files", False)
+        except bk.Refused as e:
+            check("restore still refuses more than MAX_ENTRIES config files", "too many files" in str(e), str(e))
+        os.unlink(os.path.join(bk.backups_folder(), over))
+    finally:
+        bk.MAX_ENTRIES = saved_max
+        for fn in ("a.png", "b.png"):
+            p = os.path.join(extra_dir, fn)
+            if os.path.exists(p):
+                os.unlink(p)
+        if os.path.isdir(extra_dir):
+            os.rmdir(extra_dir)
+
     # ---- a backup refuses a file that's too big ----
     write(os.path.join(config, "settings.json"), b" " * ((1 << 20) + 1))
     got = helper("backup", "0.1.0-beta")
