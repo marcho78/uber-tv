@@ -109,8 +109,9 @@ Item {
       required property int modelData
       readonly property int r: modelData
       readonly property var channel: guide.channels[r] || ({ name: "", state: "loading", category: "" })
+      readonly property var prevChannel: index > 0 ? guide.channels[guide.visibleRows[index - 1]] : null
       readonly property bool heads: guide.hasCategories
-                                    && (index === 0 || (guide.channels[guide.visibleRows[index - 1]].category || "") !== (channel.category || ""))
+                                    && (index === 0 || ((prevChannel && prevChannel.category) || "") !== (channel.category || ""))
       readonly property bool current: r === guide.row
       readonly property bool lockedNow: !!guide.channelLock && guide.channelLock.blocks(rowItem.channel)
       readonly property bool recording: guide.recordingOn(rowItem.channel)
