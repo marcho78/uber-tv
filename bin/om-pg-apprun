@@ -739,6 +739,18 @@ class Relay:
         i = self.add(parent.session, u, h, kind, parent.depth + (1 if kind == "playlist" else 0))
         return self.link(i, kind, u)
 
+    @staticmethod
+    def probe_complete(res, probe):
+        """Whether probe holds the whole resource (not just a prefix or partial 206 range)"""
+        if len(probe) >= media.PROBE:
+            return False
+        if res.status == 206:
+            m = CONTENT_RANGE_RE.match(res.header("content-range") or "")
+            if not m or m.group(3) == "*":
+                return False
+            return int(m.group(1)) == 0 and int(m.group(2)) + 1 >= int(m.group(3))
+        return True
+
     async def classify(self, entry):
         """The play URL's kind: a playlist, or media of an allowed format"""
         res = await self.upstream(entry, "GET", (0, media.PROBE - 1), 15)
@@ -749,7 +761,7 @@ class Relay:
         if media.sniff(probe) == "playlist":
             entry.fmt = "playlist"
             return
-        entry.fmt = media.check_media("direct", probe, len(probe) < media.PROBE)
+        entry.fmt = media.check_media("direct", probe, self.probe_complete(res, probe))
 
     async def read_probe(self, res):
         buf = bytearray()
@@ -779,7 +791,7 @@ class Relay:
             first = b""
             if method == "GET" and entry.fmt is None:
                 first = await self.read_probe(res)
-                entry.fmt = media.check_media(cls, first, len(first) < media.PROBE)
+                entry.fmt = media.check_media(cls, first, self.probe_complete(res, first))
             out.insert(0, ("Content-Type", TYPES.get(entry.fmt or "", "application/octet-stream")))
             await self.reply(writer, res.status, out)
             if method == "HEAD":
