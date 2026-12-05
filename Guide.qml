@@ -8378,7 +8378,7 @@ Item {
         if (root.tune(root.tunedRow) !== "ok") root.reception = "lost"
       } else if (mediaStatus === MediaPlayer.EndOfMedia && root.reception === "on") {
         root.tune(root.tunedRow, Math.max(Date.now() / 1000, root.onAir.end + 1))
-      } else if (mediaStatus === MediaPlayer.InvalidMedia) {
+      } else if (mediaStatus === MediaPlayer.InvalidMedia && root.reception !== "off") {
         root.reception = "lost"
       }
     }
@@ -8400,6 +8400,7 @@ Item {
     }
     onErrorOccurred: function(error, message) {
       console.warn("om-pg: player: " + message)
+      if (root.reception === "off") return
       if (timeshift.error()) return                       // the buffer reopens, or plays the channel directly
       root.reception = "lost"
     }

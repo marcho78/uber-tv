@@ -83,6 +83,33 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // late InvalidMedia / onErrorOccurred after turnOff() must not flip reception from "off" to "lost"
+  const playerAt = src.indexOf("MediaPlayer {")
+  assert.ok(playerAt > 0, "main MediaPlayer found")
+  const playerBody = body(src, src.indexOf("{", playerAt))
+  const statusAt = playerBody.indexOf("onMediaStatusChanged:")
+  const errAt = playerBody.indexOf("onErrorOccurred:")
+  assert.ok(statusAt > 0 && errAt > 0, "player status and error handlers found")
+  const MP = { LoadedMedia: 2, BufferingMedia: 4, BufferedMedia: 5, EndOfMedia: 6, InvalidMedia: 7 }
+  const onStatus = new Function("root", "MediaPlayer", "mediaStatus", "player", "timeshift", body(playerBody, playerBody.indexOf("{", statusAt)))
+  const onErr = new Function("root", "timeshift", "console", "error", "message", body(playerBody, playerBody.indexOf("{", errAt)))
+  const ts = { mediaStatus() { return false }, error() { return false } }
+  const r1 = { reception: "off", vod: null, onAir: {} }
+  onStatus(r1, MP, MP.InvalidMedia, {}, ts)
+  assert.equal(r1.reception, "off", "InvalidMedia while off leaves reception off")
+  const r2 = { reception: "tuning", vod: null, onAir: {} }
+  onStatus(r2, MP, MP.InvalidMedia, {}, ts)
+  assert.equal(r2.reception, "lost", "InvalidMedia while tuning marks reception lost")
+  let tsErrors = 0
+  const r3 = { reception: "off" }
+  onErr(r3, { error() { tsErrors++; return false } }, { warn() {} }, 1, "late backend error")
+  assert.equal(r3.reception, "off", "onErrorOccurred while off leaves reception off")
+  assert.equal(tsErrors, 0, "onErrorOccurred while off does not invoke timeshift.error()")
+  const r4 = { reception: "on" }
+  onErr(r4, { error() { tsErrors++; return false } }, { warn() {} }, 1, "stream dropped")
+  assert.equal(r4.reception, "lost", "onErrorOccurred while on marks reception lost")
+  assert.equal(tsErrors, 1, "onErrorOccurred while on consults timeshift.error()")
 }
 
 console.log("playback: ok")
