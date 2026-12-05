@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Movies and on-demand videos can now be played with a mouse from `DetailBox` without pressing `Enter`.** Desktop `KeyHints` with bound actions (such as `[ENTER] Play`, `[R] Start over`, `[L] Add to My List`, `[ESC] Back`) are now clickable with the mouse, and double-clicking the poster or panel in `DetailBox` plays non-recording items directly.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

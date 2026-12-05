@@ -46,7 +46,10 @@ Box {
     s: guide.look.box
     unit: details.u
     image: guide.areaImages.box
-    MouseArea { anchors.fill: parent }
+    MouseArea {
+      anchors.fill: parent
+      onDoubleClicked: if (!details.recording) guide.libPlay(false)
+    }
 
     Image {
       id: poster
@@ -59,6 +62,11 @@ Box {
       fillMode: Image.PreserveAspectFit
       verticalAlignment: Image.AlignTop
       asynchronous: true
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: !details.recording ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onDoubleClicked: if (!details.recording) guide.libPlay(false)
+      }
     }
 
     Column {
