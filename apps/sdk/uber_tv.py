@@ -887,7 +887,12 @@ class App:
                 continue
             t = f.get("t")
             if t == "call":
-                threading.Thread(target=self._answer, args=(f,), daemon=True).start()
+                cid, method, args = f["id"], f["method"], f.get("args") or {}
+                c = _calls[cid] = _Call(cid, f.get("deadline", 10000))
+                flow = None
+                if method == "signIn" and "flow" in args:
+                    flow = _flows[args["flow"]] = Flow(args["flow"], args.get("how", "code"))
+                threading.Thread(target=self._answer, args=(f, c, flow), daemon=True).start()
             elif t == "cancel":
                 c = _calls.get(f.get("id"))
                 if c:
@@ -943,18 +948,28 @@ class App:
                 slot[1] = {"error": {"code": "cancelled", "text": "cancelled"}}
                 slot[0].set()
 
-    def _answer(self, f):
+    def _answer(self, f, c=None, flow=None):
         cid, method, args = f["id"], f["method"], f.get("args") or {}
-        c = _calls[cid] = _Call(cid, f.get("deadline", 10000))
+        if c is None:
+            c = _calls[cid] = _Call(cid, f.get("deadline", 10000))
         _local.owner = c
         try:
+            if c.over:
+                if flow is not None:
+                    _flows.pop(flow.id, None)
+                raise Cancelled()
             name = METHODS.get(method)
             fn = self.handlers.get(name)
             if method == "signIn":
-                flow = _flows[args["flow"]] = Flow(args["flow"], args.get("how", "code"))
+                if flow is None:
+                    flow = _flows[args["flow"]] = Flow(args["flow"], args.get("how", "code"))
                 if not fn:
+                    _flows.pop(flow.id, None)
                     raise AppError("this app doesn't sign in", "unsupported")
-                threading.Thread(target=self._sign_in, args=(fn, flow), daemon=True).start()
+                if flow.over:
+                    _flows.pop(flow.id, None)
+                else:
+                    threading.Thread(target=self._sign_in, args=(fn, flow), daemon=True).start()
                 out = {"ok": True}
             elif not fn:
                 if method in ("playback", "signOut"):
