@@ -286,5 +286,12 @@ console.log("appnav: all passed")
   assert.equal(N.current(tm, s2).thing.id, "n3")
   assert.equal(N.placement("browse", "page"), "push", "a page goes on the stack")
   assert.deepEqual(N.lines(L.model({ kind: "page", value: { title: "A", sections: [] } }, env(600))), [], "and has no lines")
+
+  // AppScreen rowCards preserves each row's remembered column (heroCol) when focus moves to another row
+  const appScreen = readFileSync(new URL("../ui/AppScreen.qml", import.meta.url), "utf8")
+  const rcAt = appScreen.indexOf('objectName: "rowCards"')
+  assert.ok(rcAt > 0, "rowCards ListView found")
+  const rcBlock = appScreen.slice(rcAt, appScreen.indexOf("delegate: AppCard", rcAt))
+  assert.match(rcBlock, /currentIndex:.*lineItem\.heroCol/, "rowCards binds currentIndex to lineItem.heroCol instead of snapping to 0 via lineItem.col")
 }
 console.log("appnav: api 4 all passed")
