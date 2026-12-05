@@ -7904,7 +7904,7 @@ Item {
     }
     // a box that isn't on the screen (the TV's playing, or the guide's away)
     // isn't yours: it goes, and doesn't take the button
-    if (root.dialog && root.dialog !== "style" && !root.boxShown()) root.closeDialog()
+    if (root.dialog && !root.boxShown()) root.closeDialog()
     // An app on the screen: BACK or GUIDE brings the guide back over it
     // (while one's opening, BACK stops waiting)
     if (root.appOpening) { if (cmd === "back") root.cancelAppOpen(); return }

@@ -83,6 +83,13 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // a hidden style panel behind full-screen TV/VOD must auto-close on key/remote input
+  const keys = read("GuideKeys.qml")
+  const keyClose = keys.match(/if\s*\(guide\.dialog[^\n]*!guide\.boxShown\(\)\)\s*guide\.closeDialog\(\)/)?.[0] || ""
+  const remClose = src.match(/if\s*\(root\.dialog[^\n]*!root\.boxShown\(\)\)\s*root\.closeDialog\(\)/)?.[0] || ""
+  assert.ok(keyClose && !keyClose.includes('!== "style"'), "GuideKeys closes hidden style panel when watching")
+  assert.ok(remClose && !remClose.includes('!== "style"'), "remoteCommand closes hidden style panel when watching")
 }
 
 console.log("playback: ok")
