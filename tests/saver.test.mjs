@@ -51,6 +51,8 @@ assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 0, 0, 2), S.pictureAt(["/a.jpg
                 "2 monitors with 2 pictures still rotate across steps instead of staying frozen")
 assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 1, 0, 2), S.pictureAt(["/a.jpg", "/b.jpg"], 1, 1, 2),
                 "each monitor still shows a different picture on the rotated step")
+assert.notEqual(S.pictureAt(["/a.jpg", "/b.jpg"], 0, 0, 4), S.pictureAt(["/a.jpg", "/b.jpg"], 1, 0, 4),
+                "4 monitors with 2 pictures (screens multiple of order.length^2) also rotate across steps")
 
 // when it may come
 const now = (on, shown, playing, omarchySaver) => ({ on, shown, playing, omarchySaver })

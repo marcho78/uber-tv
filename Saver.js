@@ -74,7 +74,7 @@ function shuffled(list, random) {
 function pictureAt(order, step, screen, screens) {
   if (!order.length) return ""
   var s = Math.max(1, screens)
-  var offset = order.length > 1 && s % order.length === 0 ? Math.floor((step * s) / order.length) : 0
+  var offset = order.length > 1 && s % order.length === 0 ? step : 0
   var k = (step * s + screen + offset) % order.length
   return order[k < 0 ? k + order.length : k]
 }
