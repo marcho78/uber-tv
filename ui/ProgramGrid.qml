@@ -122,8 +122,9 @@ Item {
       readonly property var shows: guide.showsFor(r)
       readonly property bool lockedNow: !!guide.channelLock && guide.channelLock.blocks(rowItem.channel)
       readonly property bool recording: guide.recordingOn(rowItem.channel)
+      readonly property var prevChannel: index > 0 ? guide.channels[guide.visibleRows[index - 1]] : null
       readonly property bool heads: guide.hasCategories
-                                    && (index === 0 || (guide.channels[guide.visibleRows[index - 1]].category || "") !== (channel.category || ""))
+                                    && (index === 0 || ((prevChannel && prevChannel.category) || "") !== (channel.category || ""))
       readonly property real band: heads ? guide.u * guide.layout.bandHeight : 0
       readonly property bool current: r === guide.row
       readonly property bool marked: !!guide.marked[channel.url]

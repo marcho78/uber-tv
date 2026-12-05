@@ -83,6 +83,13 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // channel list delegates must guard prevChannel before reading .category (when channels/visibleRows shrink)
+  for (const f of ["ui/ProgramGrid.qml", "ui/ChannelTable.qml", "ui/FlapBoard.qml"]) {
+    const s = read(f)
+    assert.equal(s.match(/guide\.channels\[guide\.visibleRows\[index - 1\]\]\.category/), null,
+      f + " guards prevChannel before reading .category")
+  }
 }
 
 console.log("playback: ok")
