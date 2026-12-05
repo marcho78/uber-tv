@@ -161,6 +161,7 @@ try:
         "ui/DialogBox.qml": 5,      # rename, category, pick, add, listings while adding
         "ui/HomeScreen.qml": 1,     # a Home row's name: homeRenaming
         "ui/StylePanel.qml": 1,     # a theme's name: styleNaming
+        "ui/TouchKeyboard.qml": 1,  # unseen paste sink (visible: false, cleared right after paste)
     }
     found = {}
     for sub in ("", "ui"):
@@ -171,6 +172,9 @@ try:
                 if k:
                     found[os.path.join(sub, f) if sub else f] = k
     check(found == FIELDS, "the text fields are the ones the guard knows: %r" % found)
+    kb_src = open(os.path.join(ROOT, "ui", "TouchKeyboard.qml")).read()
+    check("TextInput { id: sink; visible: false }" in kb_src and "sink.paste()\n" in kb_src and 'sink.text = ""' in kb_src,
+          "TouchKeyboard's paste sink stays unseen and clears right after paste")
     guard = SRC[SRC.index("function textField()"):SRC.index("readonly property string moveScript")]
     for name in ('"rename"', '"category"', '"pick"', '"add"', "listingsAdding", "styleNaming", "styleEditing", "homeRenaming",
                  "appPanel.renaming", "appView.editing"):
