@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Previewing the screen saver ("Show it now") while it is off no longer renders a blank black screen on the first click.** `ScreenSaver.qml` now triggers `list()` when showing with unlisted pictures and updates `order` once listing finishes, and `ui/SaverScreen.qml` loads the first picture when `order` arrives.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

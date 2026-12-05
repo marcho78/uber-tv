@@ -60,6 +60,13 @@ Item {
     scr.load(layerA, 0)
     layerA.drift()
   }
+  onOrderChanged: {
+    if (scr.order.length && String(layerA.source) === "" && String(layerB.source) === "") {
+      scr.step = 0
+      scr.load(layerA, 0)
+      layerA.drift()
+    }
+  }
 
   // ---- the clock ----
   property real nudgeX: 0
