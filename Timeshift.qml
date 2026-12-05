@@ -256,7 +256,7 @@ Item {
     if (ts.phase !== "ready" || !ts.owning) return
     var quiet = Date.now() - ts.lastFrame
     if (!ts.stalled && !ts.paused && !ts.pending && Ts.stalled(w, quiet)) ts.stalled = true
-    else if (ts.stalled && Ts.flowing(w)) { ts.stalled = false; ts.openAt(w.live, true) }   // segments again: Live, its margin back
+    else if (ts.stalled && Ts.flowing(w)) { ts.stalled = false; if (!ts.paused) ts.openAt(w.live, true) }   // segments again: Live if playing, stay paused otherwise
     else if (!ts.stalled && !ts.paused && !ts.pending && quiet > 6000 && Ts.flowing(w)) ts.recover()   // the player stuck, the buffer fine
     ts.follow()
   }

@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Pausing during a timeshift stream stall no longer leaves the picture frozen while claiming "Live".** Clearing the stall when segments resume no longer reopens at live while the user is paused.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
