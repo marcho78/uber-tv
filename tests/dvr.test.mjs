@@ -530,6 +530,18 @@ assert.match(dvrQml, /r\.start\(\["\/usr\/bin\/python3", "-I", dvr\.helper\]\.co
   assert.equal(D.forShow([busy[0]], "1", { start: t + 900 }, t), null, "a schedule goes by its show's start")
   assert.equal(D.forShow([{ ...busy[0], show: { start: t + 960 } }], "1", { start: t + 960, end: t + 1900 }, t).id, "1")
   assert.equal(D.forShow([busy[1]], "2", { start: t - 60, end: t + 600 }, t).id, "2", "the show on now while it records")
+  {
+    // early padding: a scheduled show claimed 1-2 min before its start belongs to that show, not the preceding show
+    const h = D.hashOf("http://p/1.ts")
+    const showA = { epg: true, start: 1000, end: 4600, title: "Show A" }
+    const showB = { epg: true, start: 4600, end: 8200, title: "Show B" }
+    const recB = { id: "rB", kind: "iptv", state: "recording", channel: { hash: h, name: "News" }, start: 4540, end: 8320, show: { start: 4600, end: 8200 } }
+    assert.equal(D.forShow([recB], h, showB, 4550), recB, "during early padding, forShow matches the show being recorded")
+    assert.equal(D.forShow([recB], h, showA, 4550), null, "during early padding, forShow does not blame the preceding show")
+    // joined back-to-back show on an already-running recording still matches while it airs
+    const recJoined = { id: "rA", kind: "iptv", state: "recording", channel: { hash: h, name: "News" }, start: 1000, end: 8320, show: { start: 1000, end: 4600 } }
+    assert.equal(D.forShow([recJoined], h, showB, 5000), recJoined, "a joined back-to-back show still matches while airing")
+  }
   assert.equal(D.reasonOf({ state: "conflict", others: ["id1", "id2"] }, ["Quiz", "Film"]), "Already scheduled: Quiz, Film", "a conflict names the others (as given)")
   assert.equal(D.reasonOf({ state: "conflict", others: ["id1"] }), "Conflict: too many recordings at this time", "never a name it wasn't given")
   // a video save is a stream of its own, even from one channel

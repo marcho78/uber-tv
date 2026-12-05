@@ -340,8 +340,8 @@ function forShow(recs, hash, show, now) {
   for (var i = 0; i < recs.length; i++) {
     var r = recs[i]
     if (!r.channel || r.channel.hash !== hash || r.kind === "youtube-video") continue
-    if (waiting(r) && r.show && r.show.start === show.start) return r
-    if (active(r) && show.start <= now && now < show.end) return r
+    if (r.show && r.show.start === show.start && (waiting(r) || active(r))) return r
+    if (active(r) && show.start <= now && now < show.end && (!r.show || now >= r.show.start)) return r
   }
   return null
 }
