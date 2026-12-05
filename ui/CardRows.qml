@@ -32,19 +32,50 @@ ListView {
   function rowHeight(shape) { return titleH + imageH(shape) + captionH + Math.round(u * 1.6) }
 
   clip: true
-  model: rows
+  // the cursor kept in view as the keys move it; scrolled or clicked with a
+  // pointer, the list stays where it is (across model refreshes too)
+  property var viewRows: []
+  property var rowScrollX: ({})
+  property int mouseIndex: -1
+  property bool preserveScroll: false
+  model: viewRows
   currentIndex: rowIndex
-  highlightRangeMode: ListView.ApplyRange
+  onCurrentIndexChanged: if (currentIndex !== mouseIndex) {
+    var wasOff = mouseIndex >= 0 || preserveScroll
+    mouseIndex = -1
+    preserveScroll = false
+    if (wasOff) positionViewAtIndex(currentIndex, ListView.Contain)
+  }
+  highlightRangeMode: mouseIndex >= 0 || preserveScroll ? ListView.NoHighlightRange : ListView.ApplyRange
   preferredHighlightBegin: 0
   preferredHighlightEnd: Math.max(0, height - rowHeight("poster"))
   highlightMoveDuration: 220
   boundsBehavior: Flickable.StopAtBounds
+
+  function syncModel() {
+    var y = contentY
+    for (var i = 0; i < count; i++) {
+      var it = itemAtIndex(i)
+      if (it && it.rowKey && it.cardsView) rowScrollX[it.rowKey] = it.cardsView.contentX
+    }
+    var keep = y > 0 || mouseIndex >= 0
+    if (keep) preserveScroll = true
+    viewRows = rows
+    if (keep) {
+      var maxY = Math.max(0, contentHeight - height)
+      contentY = Math.max(0, Math.min(y, maxY))
+    }
+  }
+  onRowsChanged: syncModel()
+  Component.onCompleted: viewRows = rows
 
   // fixed heights from the start, so only the rows on screen are made
   delegate: Item {
     id: rowItem
     required property var modelData
     required property int index
+    readonly property string rowKey: modelData.key
+    readonly property alias cardsView: cards
     readonly property bool currentRow: rowsView.active && index === rowsView.rowIndex
     readonly property int col: Math.min(modelData.cards.length - 1, rowsView.cols[modelData.key] || 0)
     readonly property string shape: modelData.shape
@@ -79,14 +110,31 @@ ListView {
       leftMargin: rowsView.u * 2
       rightMargin: rowsView.u * 2
       topMargin: rowsView.u * 0.5
+      property int mouseIndex: -1
+      property bool preserveScroll: false
       model: rowItem.modelData.cards
       currentIndex: rowItem.col
-      highlightRangeMode: ListView.ApplyRange
+      onCurrentIndexChanged: if (currentIndex !== mouseIndex) {
+        var wasOff = mouseIndex >= 0 || preserveScroll
+        mouseIndex = -1
+        preserveScroll = false
+        if (wasOff) positionViewAtIndex(currentIndex, ListView.Contain)
+      }
+      highlightRangeMode: mouseIndex >= 0 || preserveScroll ? ListView.NoHighlightRange : ListView.ApplyRange
       preferredHighlightBegin: rowsView.u * 2
       preferredHighlightEnd: width - rowsView.u * 2 - rowsView.cardW(rowItem.shape)
       highlightMoveDuration: 200
       boundsBehavior: Flickable.StopAtBounds
       clip: true
+      Component.onCompleted: {
+        var saved = rowsView.rowScrollX[rowItem.modelData.key]
+        if (saved !== undefined) {
+          preserveScroll = true
+          var minX = -leftMargin
+          var maxX = Math.max(minX, contentWidth - width + rightMargin)
+          contentX = Math.max(minX, Math.min(saved, maxX))
+        }
+      }
 
       delegate: Item {
         id: card
@@ -243,13 +291,6 @@ ListView {
               unit: rowsView.u
             }
           }
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            // a click picks, a double click opens; a finger opens at once
-            onClicked: function(mouse) { rowsView.select(rowItem.index, card.index); if (rowsView.guide.isFinger(mouse)) rowsView.open(rowItem.index, card.index) }
-            onDoubleClicked: function(mouse) { if (!rowsView.guide.isFinger(mouse)) rowsView.open(rowItem.index, card.index) }
-          }
         }
 
         Column {
@@ -271,6 +312,15 @@ ListView {
             unit: rowsView.u
             elide: Text.ElideRight
           }
+        }
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onPressed: { rowsView.mouseIndex = rowItem.index; cards.mouseIndex = card.index }
+          onCanceled: { rowsView.mouseIndex = -1; cards.mouseIndex = -1 }
+          // a click picks, a double click opens; a finger opens at once
+          onClicked: function(mouse) { rowsView.select(rowItem.index, card.index); if (rowsView.guide.isFinger(mouse)) rowsView.open(rowItem.index, card.index) }
+          onDoubleClicked: function(mouse) { if (!rowsView.guide.isFinger(mouse)) rowsView.open(rowItem.index, card.index) }
         }
       }
     }

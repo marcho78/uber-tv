@@ -151,6 +151,7 @@ Item {
   readonly property int staleAfter: 3 * 3600
 
   property real now: Date.now() / 1000
+  readonly property int clockMinute: Math.floor(now / 60)
   readonly property int liveBucket: Math.floor(now / 900)   // quarters of an hour: a live stream's picture is asked for again in each
   readonly property int slot: 1800
   readonly property int slotsShown: Math.round(Touch.hoursAcross(layout.hours, screenFit) * 2)   // (a compact screen: an hour)
@@ -577,7 +578,8 @@ Item {
   property string searchFrom: "home"
 
   // What matches the words, as rows of cards (the Search screen, and the search command)
-  function searchRowsFor(text) {
+  function searchRowsFor(text, at) {
+    var t = at !== undefined ? at : root.now
     var terms = String(text || "").toLowerCase().split(/\s+/).filter(function(t) { return t })
     if (!terms.length) return []
     var has = function(hay) {
@@ -595,11 +597,11 @@ Item {
     for (var vr = 0; vr < root.visibleRows.length; vr++) {
       var r = root.visibleRows[vr]
       var ch = root.channels[r]
-      var show = root.showAt(r, root.now)
+      var show = root.showAt(r, t)
       if (has(ch.name + " " + (ch.category || "") + " " + root.numbers[r])) {
         if (chans.length >= max) moreChans = true
         else {
-          var cc = root.channelCard(r, show) || { id: "ch:" + ch.url, kind: "channel", r: r, videoId: "", poster: ch.kind === "iptv" && !channelLockItem.blocks(ch) ? ch.logo : "", logo: root.logoFor(ch), live: false, progress: 0 }
+          var cc = root.channelCard(r, show, false, t) || { id: "ch:" + ch.url, kind: "channel", r: r, videoId: "", poster: ch.kind === "iptv" && !channelLockItem.blocks(ch) ? ch.logo : "", logo: root.logoFor(ch), live: false, progress: 0 }
           cc.title = ch.name
           cc.sub = "CH " + root.numbers[r] + (show && show.title && show.title !== ch.name ? " · " + show.title : ch.category ? " · " + root.categoryName(ch.category) : "")
           chans.push(cc)
@@ -608,11 +610,11 @@ Item {
       var listed = ch.kind === "iptv" && listings.has(ch.url)
       if (ch.kind === "iptv" ? !listed : ch.state !== "ready") continue
       if (root.titlesHidden(ch)) continue   // a locked channel's shows aren't found by their titles
-      if (show && !show.live && onNow.length < max && has(show.title)) onNow.push(root.channelCard(r, show))
+      if (show && !show.live && onNow.length < max && has(show.title)) onNow.push(root.channelCard(r, show, false, t))
       if ((ch.live && !listed) || later.length >= max) continue
-      var coming = root.lockedShows(ch, listed ? listings.between(ch.url, root.now, root.now + 12 * 3600) : Schedule.airing(root.lineupOf(ch), root.now, root.now + 12 * 3600), root.now, root.now)
+      var coming = root.lockedShows(ch, listed ? listings.between(ch.url, t, t + 12 * 3600) : Schedule.airing(root.lineupOf(ch), t, t + 12 * 3600), t, t)
       for (var c = 0; c < coming.length && later.length < max; c++)
-        if (coming[c].start > root.now && has(coming[c].title)) later.push(root.channelCard(r, coming[c], true))
+        if (coming[c].start > t && has(coming[c].title)) later.push(root.channelCard(r, coming[c], true, t))
     }
     later.sort(function(a, b) { return a.start - b.start })
     push("s-channels", "Channels", "thumb", chans, moreChans)
@@ -659,7 +661,8 @@ Item {
     return rows
   }
 
-  readonly property var searchRows: searchTerms ? searchRowsFor(searchTerms) : []
+  readonly property bool searchOnScreen: screen === "search" && opened && !watching && !appPlaying && !splashItem.running
+  readonly property var searchRows: searchOnScreen && searchTerms ? searchRowsFor(searchTerms, clockMinute * 60) : []
   readonly property int searchCount: searchRows.reduce(function(n, row) { return n + row.cards.length }, 0)
   readonly property var searchCard: {
     var row = searchRows[searchRow]
@@ -879,22 +882,24 @@ Item {
   function channelCard(r, show, starting) {
     var ch = root.channels[r]
     if (!ch || !show) return null
-    var mins = Math.max(0, Math.ceil((show.end - root.now) / 60))
+    var t = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : root.now
+    var mins = Math.max(0, Math.ceil((show.end - t) / 60))
     return { id: "ch:" + ch.url + (starting ? ":" + show.start : ""), kind: "channel", shape: "wide", r: r, title: show.title, start: show.start, starting: !!starting, when: show.start,
              sub: (starting ? root.clock(show.start) + " · " : "") + "CH " + root.numbers[r] + " · " + ch.name + (!starting && !show.live ? " · " + mins + " min left" : ""),
              videoId: ch.kind === "iptv" ? "" : show.id || "", poster: ch.kind === "iptv" && !channelLockItem.blocks(ch) ? ch.logo : "", live: !!show.live,
              logo: root.logoFor(ch),   // shown until its picture is (none for a locked channel)
-             progress: starting || show.live ? 0 : Math.max(0, Math.min(1, (root.now - show.start) / Math.max(1, show.end - show.start))) }
+             progress: starting || show.live ? 0 : Math.max(0, Math.min(1, (t - show.start) / Math.max(1, show.end - show.start))) }
   }
 
   // The sections as shown: [{ key, type, title, shape, cards }], the empty ones left out
   // Home on screen: not under the splash, a channel full screen or an app's
   // media, nor with the guide closed. Its rows and cards are worked out only
-  // then: they follow the clock and every listing, on the thread that draws
+  // then: they follow the minute clock and every listing, on the thread that draws
   // the picture (the mini player leaves Home showing)
   readonly property bool homeOnScreen: screen === "home" && opened && !watching && !appPlaying && !splashItem.running
   readonly property var homeView: {
     if (!homeOnScreen) return []
+    var t = clockMinute * 60
     var out = []
     for (var i = 0; i < homeSections.length; i++) {
       var sec = homeSections[i]
@@ -928,7 +933,7 @@ Item {
           var ch = channels[r]
           if (seen[r] || !ch || (sec.type === "category" && (ch.category || "") !== sec.key)) continue
           seen[r] = true
-          var card = root.channelCard(r, root.showAt(r, now))
+          var card = root.channelCard(r, root.showAt(r, t), false, t)
           if (card) cards.push(card)
         }
       } else if (sec.type === "latest") {
@@ -942,9 +947,9 @@ Item {
           var rs = visibleRows[s2]
           var cs = channels[rs]
           if (!cs || (cs.kind === "iptv" ? !listings.has(cs.url) : cs.live)) continue
-          var nowShow = root.showAt(rs, now)
+          var nowShow = root.showAt(rs, t)
           var next = nowShow ? root.nextShow(rs, nowShow) : null
-          if (next && next.start > now && next.start - now <= 3600) cards.push(root.channelCard(rs, next, true))
+          if (next && next.start > t && next.start - t <= 3600) cards.push(root.channelCard(rs, next, true, t))
         }
         cards.sort(function(a, b) { return a.sub < b.sub ? -1 : 1 })
       } else if (sec.type === "mylist") {
@@ -970,9 +975,9 @@ Item {
         var ur = root.indexOf(sec.key)
         var uc = channels[ur]
         if (uc) {
-          var coming = root.titlesHidden(uc) ? [] : root.lockedShows(uc, uc.kind === "iptv" ? listings.between(uc.url, now, now + 12 * 3600)
-                     : uc.state === "ready" && !uc.live ? Schedule.airing(root.lineupOf(uc), now, now + 12 * 3600) : [], now, now)
-          cards = coming.filter(function(x) { return x.start > now }).slice(0, 40).map(function(x) { return root.channelCard(ur, x, true) })
+          var coming = root.titlesHidden(uc) ? [] : root.lockedShows(uc, uc.kind === "iptv" ? listings.between(uc.url, t, t + 12 * 3600)
+                     : uc.state === "ready" && !uc.live ? Schedule.airing(root.lineupOf(uc), t, t + 12 * 3600) : [], t, t)
+          cards = coming.filter(function(x) { return x.start > t }).slice(0, 40).map(function(x) { return root.channelCard(ur, x, true, t) })
         }
       } else if (sec.type === "searches") {
         cards = recentSearches.map(function(q) { return { id: "q:" + q, kind: "search", shape: "wide", title: q, sub: "Search again" } })
