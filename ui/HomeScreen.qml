@@ -674,6 +674,7 @@ Item {
           danger: prow.type === "homeReset" || prow.type === "optRemove"
           onActivated: { guide.homeCursor = prow.index; guide.homePanelAct(1) }
           touchParts: true
+          oneClick: true
           onStepped: function(dir) { guide.homeCursor = prow.index; guide.homePanelAct(dir) }
           onToggled: { guide.homeCursor = prow.index; guide.homePanelToggle() }
         }
