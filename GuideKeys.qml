@@ -71,7 +71,7 @@ Item {
     }
     // a box hidden by the TV playing full screen was never yours (you can't
     // open one there): it goes, and the key does what it does on the TV
-    if (guide.dialog && guide.dialog !== "style" && !guide.boxShown()) guide.closeDialog()
+    if (guide.dialog && !guide.boxShown()) guide.closeDialog()
     if (guide.dialog === "remote") {
       if (guide.remoteStep === "firewall") { event.accepted = true; return }
       if (guide.remoteStep === "") {

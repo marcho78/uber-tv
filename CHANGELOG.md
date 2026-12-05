@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Entering full-screen TV or VOD while Style is open no longer lets the hidden Style panel hijack keyboard and phone-remote input.** `GuideKeys.qml` and `Guide.qml` now auto-close `"style"` along with every other hidden dialog when `!boxShown()`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
