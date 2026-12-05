@@ -35,9 +35,13 @@ Row {
       var it = measure.itemAt(i)
       widths.push(it ? it.implicitWidth : 0)
     }
-    var room = touchWidth > 0 ? touchWidth - (backLoader.item ? backLoader.item.implicitWidth + touchGap : 0)
-                                          - (notesRow.implicitWidth > 0 ? notesRow.implicitWidth + touchGap : 0) : 0
-    return Touch.fitCount(widths, touchGap, room, touchGuide.fingerPx)
+    if (touchWidth > 0) {
+      var room = touchWidth - (backLoader.item ? backLoader.item.implicitWidth + touchGap : 0)
+                            - (notesRow.implicitWidth > 0 ? notesRow.implicitWidth + touchGap : 0)
+      if (room <= 0) return 0
+      return Touch.fitCount(widths, touchGap, room, touchGuide.fingerPx)
+    }
+    return Touch.fitCount(widths, touchGap, 0, touchGuide.fingerPx)
   }
   readonly property var touchRest: touchSplit.buttons.slice(touchFits)
 

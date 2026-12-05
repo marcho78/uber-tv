@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Narrow tablet-mode rows no longer overflow touch buttons off-screen when Back and status notes exhaust available width.** `Touch.fitCount()` now returns `0` for negative remaining room and `KeyHints.qml` returns `0` whenever remaining room is `<= 0` instead of treating it as unlimited.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

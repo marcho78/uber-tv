@@ -309,6 +309,8 @@ assert.match(cmdSrc, /keyHints: guide\.showKeyHints, touch: commands\.touchInfo\
   assert.equal(T.fitCount([100, 100, 100], 10, 319, 50), 2, "not all: room left for ⋯ (50 + 10 + 100 + 10 + 100 = 270)")
   assert.equal(T.fitCount([100, 100, 100], 10, 200, 50), 1)
   assert.equal(T.fitCount([300], 10, 100, 50), 0, "none fit: only ⋯")
+  assert.equal(T.fitCount([100, 100, 100], 10, -40, 50), 0, "negative remaining room: none fit, never overflow")
+  assert.match(read("ui/KeyHints.qml"), /if \(room <= 0\) return 0/, "KeyHints returns 0 when Back + notes exhaust touchWidth")
 }
 // the guide's side: touchPress runs the router with the hint's own key, a
 // field's action as it is, nothing else; it closes the ⋯ panel first
