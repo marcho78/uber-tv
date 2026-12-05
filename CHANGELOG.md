@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Back-to-back recordings crossing the 12-hour cap no longer leave an unrecorded gap before the continuation starts.** `bin/om-pg-dvr`'s `claim()` now extends the running recording's `end` to the continuation handoff time (`latest`).
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

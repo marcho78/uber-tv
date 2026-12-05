@@ -896,6 +896,33 @@ check("then done", dvr.load()["recordings"][vid]["state"] == "done" and len(said
 check("a recording keeps its provider (bounded, opaque)", dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "src:abcdefabcdef"}, int(time.time()))[0]["provider"] == "src:abcdefabcdef"
       and dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "http://evil/"}, int(time.time()))[0]["provider"] == "")
 
+# ---- claiming a scheduled show past 12h extends the active recording to latest (no gap) ----
+t0 = int(time.time()) - 11 * 3600
+now_gap = int(time.time())
+gap_a, gap_b = "00000000000000a1", "00000000000000a2"
+st_gap = dvr.load()
+st_gap["recordings"][gap_a] = {
+    "id": gap_a, "kind": "iptv", "state": "recording", "title": "First",
+    "channel": {"name": "GapCh", "hash": "1" * 64}, "provider": "src:gap",
+    "created": t0, "start": t0, "end": now_gap + 60, "beat": now_gap,
+    "place": place, "file": "gap_active.ts", "source": {"url": UP + "/fix/good.m3u8"},
+}
+st_gap["recordings"][gap_b] = {
+    "id": gap_b, "kind": "scheduled", "state": "scheduled", "title": "Second",
+    "channel": {"name": "GapCh", "hash": "1" * 64}, "provider": "src:gap",
+    "created": t0, "start": now_gap, "end": t0 + 13 * 3600,
+    "show": {"start": now_gap + 60, "end": t0 + 13 * 3600},
+}
+dvr.save(st_gap)
+res_gap = dvr.claim({"slot": gap_b, "url": UP + "/fix/good.m3u8", "place": place, "keepFree": dvr.GiB}, now_gap)
+after_gap = dvr.load()["recordings"]
+expected_handoff = t0 + dvr.MAX_HOURS * 3600
+check("continuation handoff extends active recording's end to latest so there is no gap",
+      res_gap.get("after") == gap_a
+      and after_gap[gap_b]["start"] == expected_handoff
+      and after_gap[gap_a]["end"] == expected_handoff,
+      (res_gap, after_gap[gap_a]["end"], after_gap[gap_b]["start"], expected_handoff))
+
 shutil.rmtree(TMP, ignore_errors=True)
 up.shutdown()
 if failures:
