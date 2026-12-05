@@ -1013,7 +1013,7 @@ Box {
             verticalAlignment: Text.AlignVCenter
             visible: pickField.text === ""
             text: guide.pickBrowse ? guide.shownPath(guide.pickDir) + "  ·  type to filter"
-                  : guide.pickApps ? "myapp.tar.gz  ·  app.json" : guide.pickFolders ? "videos  ·  movies  ·  recordings" : guide.pickImages ? "wallpapers  ·  pictures  ·  png" : "subscriptions  ·  downloads csv  ·  channels"
+                  : guide.pickSignedApps ? "myapp.tvapp" : guide.pickApps ? "myapp.tar.gz  ·  app.json" : guide.pickFolders ? "videos  ·  movies  ·  recordings" : guide.pickImages ? "wallpapers  ·  pictures  ·  png" : "subscriptions  ·  downloads csv  ·  channels"
             elide: Text.ElideMiddle
             color: guide.dimInk
             opacity: 0.6
@@ -1078,7 +1078,7 @@ Box {
                 anchors.left: parent.left
                 anchors.leftMargin: pickFace.padding
                 anchors.verticalCenter: parent.verticalCenter
-                name: pickRow.modelData.up ? "up" : pickRow.modelData.dir || pickRow.modelData.here ? "folder" : guide.pickApps ? "apps" : guide.pickFolders ? "folder" : "bookmark"
+                name: pickRow.modelData.up ? "up" : pickRow.modelData.dir || pickRow.modelData.here ? "folder" : guide.pickApps || guide.pickSignedApps ? "apps" : guide.pickFolders ? "folder" : "bookmark"
                 size: Math.round(pickRow.unitHere * 1.4)
                 stroke: 2
                 color: pickRow.st.text ? pickRow.st.text.color : "white"
@@ -1132,7 +1132,7 @@ Box {
             text: guide.pickSearching ? (guide.pickBrowse ? "Opening…" : "Searching…")
                   : guide.pickBrowse ? (guide.pickQuery ? "No matches in this folder" : "Nothing to pick here")
                   : guide.pickFiles.length ? "No matches"
-                  : guide.pickApps ? "No app packages or app.json files in your home folder" : guide.pickFolders ? "No folders found" : guide.pickImages ? "No pictures found in your home folder" : "No channel lists found in your home folder"
+                  : guide.pickSignedApps ? "No .tvapp files in your home folder" : guide.pickApps ? "No app packages or app.json files in your home folder" : guide.pickFolders ? "No folders found" : guide.pickImages ? "No pictures found in your home folder" : "No channel lists found in your home folder"
             s: guide.look.menuNote
             unit: dialogBox.u
           }
@@ -1140,7 +1140,7 @@ Box {
 
         Label {
           visible: !guide.pickSearching
-          text: guide.pickApps && guide.apps.inspecting ? "Checking it…" : guide.pickApps && guide.apps.status ? guide.apps.status
+          text: (guide.pickApps || guide.pickSignedApps) && guide.apps.inspecting ? "Checking it…" : (guide.pickApps || guide.pickSignedApps) && guide.apps.status ? guide.apps.status
               : guide.pickBrowse ? guide.shownPath(guide.pickDir)
               : guide.pickMatches.length + (guide.pickFolders ? (guide.pickMatches.length === 1 ? " folder" : " folders")
                                             : guide.pickImages ? (guide.pickMatches.length === 1 ? " picture" : " pictures")

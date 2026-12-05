@@ -1064,6 +1064,15 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // DialogBox file picker handles pickSignedApps (.tvapp) consistently across placeholder, icon, empty text, and status
+  {
+    const dlg = readFileSync(new URL("../ui/DialogBox.qml", import.meta.url), "utf8")
+    assert.match(dlg, /guide\.pickSignedApps \? "myapp\.tvapp"/, "signed app picker shows .tvapp placeholder")
+    assert.match(dlg, /guide\.pickApps \|\| guide\.pickSignedApps \? "apps"/, "signed app picker uses apps icon")
+    assert.match(dlg, /guide\.pickSignedApps \? "No \.tvapp files in your home folder"/, "signed app picker has .tvapp empty state")
+    assert.match(dlg, /\(guide\.pickApps \|\| guide\.pickSignedApps\) && guide\.apps\.inspecting/, "signed app picker shows inspecting status")
+    assert.match(dlg, /\(guide\.pickApps \|\| guide\.pickSignedApps\) && guide\.apps\.status/, "signed app picker shows apps.status errors")
+  }
 }
 
 console.log("look: all good")
