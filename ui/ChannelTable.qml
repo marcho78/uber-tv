@@ -404,7 +404,14 @@ Item {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: guide.cursorTime = Math.max(showRow.modelData.start, guide.now)
+            onClicked: {
+              var t = Math.max(showRow.modelData.start, guide.now)
+              if (t < guide.windowStart || t >= guide.windowEnd) {
+                var base = Math.floor(guide.now / guide.slot) * guide.slot
+                guide.slotOffset = Math.max(0, Math.min(guide.maxSlotOffset, Math.floor((t - base) / guide.slot)))
+              }
+              guide.cursorTime = t
+            }
           }
         }
       }
