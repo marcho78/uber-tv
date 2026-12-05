@@ -25,6 +25,12 @@ assert.deepEqual(B.makeRoom({ a: rt("starting"), b: rt("starting"), c: rt("start
 // one already stopping: wait for its slot, stop nothing else
 assert.deepEqual(B.makeRoom({ a: rt("stopping"), b: rt("ready", ["foreground"]), c: rt("ready", ["playback"]) }, {}, "foreground"),
                  { stop: "", refuse: false })
+// if that stopping slot is already claimed by a queued runtime, refuse instead of hanging forever
+assert.deepEqual(B.makeRoom({ a: rt("stopping"), b: rt("ready", ["foreground"]), c: rt("ready", ["playback"]), d: rt("queued", ["home:r1"]) }, {}, "foreground"),
+                 { stop: "", refuse: true })
+// two stopping with only one queued: one freeing slot still available
+assert.deepEqual(B.makeRoom({ a: rt("stopping"), b: rt("stopping"), c: rt("ready", ["foreground"]), d: rt("queued", ["home:r1"]) }, {}, "foreground"),
+                 { stop: "", refuse: false })
 
 // a sign-out still out (ready, no lease, its call pending, the app changing),
 // two others starting: refused, the signing-out app isn't stopped

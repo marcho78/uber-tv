@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **App runtime budget no longer queues extra apps indefinitely when stopping slots are already spoken for.** `AppBudget.makeRoom()` now compares the count of `stopping` runtimes against already-`queued` runtimes, refusing new requests when no free slot will remain.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

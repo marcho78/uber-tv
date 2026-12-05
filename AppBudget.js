@@ -28,6 +28,8 @@ function makeRoom(runtimes, changing, lease) {
     free.sort(function(x, y) { return runtimes[x].lastUsed - runtimes[y].lastUsed })
     return { stop: free[0], refuse: false }
   }
-  var stopping = Object.keys(runtimes).some(function(x) { return runtimes[x].phase === "stopping" })
-  return { stop: "", refuse: !stopping }
+  var keys = Object.keys(runtimes)
+  var stopping = keys.filter(function(x) { return runtimes[x].phase === "stopping" }).length
+  var queued = keys.filter(function(x) { return runtimes[x].phase === "queued" }).length
+  return { stop: "", refuse: stopping <= queued }
 }
