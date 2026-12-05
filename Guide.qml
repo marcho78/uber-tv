@@ -946,7 +946,7 @@ Item {
           var next = nowShow ? root.nextShow(rs, nowShow) : null
           if (next && next.start > now && next.start - now <= 3600) cards.push(root.channelCard(rs, next, true))
         }
-        cards.sort(function(a, b) { return a.sub < b.sub ? -1 : 1 })
+        cards.sort(function(a, b) { return a.start - b.start })
       } else if (sec.type === "mylist") {
         for (var m = 0; m < library.myList.length; m++) {
           var lid = library.myList[m]

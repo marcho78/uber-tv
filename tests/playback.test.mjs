@@ -83,6 +83,39 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // "Starting soon" sorts by numeric start time rather than formatted clock strings
+  // (e.g. "9:30 PM" comes before "10:00 PM", and "23:55" comes before "00:10" across midnight)
+  const soonScope = (now, cases) => {
+    const chs = cases.map((c, idx) => ({ kind: "iptv", url: "http://ch/" + idx, name: c.name }))
+    const root = {
+      showAt: () => ({ start: now - 600, end: now + 60, title: "Now" }),
+      nextShow: r => ({ start: cases[r].start, end: cases[r].start + 1800, title: cases[r].title }),
+      channelCard: (r, show) => ({ id: "ch:" + r, title: show.title, start: show.start, sub: cases[r].sub }),
+      homeTitle: s => s.title
+    }
+    return {
+      homeOnScreen: true,
+      homeSections: [{ key: "soon", type: "soon", title: "Starting soon", on: true }],
+      visibleRows: cases.map((_, idx) => idx),
+      channels: chs,
+      listings: { has: () => true },
+      now,
+      root,
+      homeRowLimit: 24
+    }
+  }
+  const evening = run("homeView", soonScope(1000, [
+    { name: "Ch10", title: "Ten", start: 1000 + 2400, sub: "10:00 PM · CH 1 · Ch10" },
+    { name: "Ch9", title: "NineThirty", start: 1000 + 600, sub: "9:30 PM · CH 2 · Ch9" }
+  ]))
+  assert.deepEqual(evening[0].cards.map(c => c.title), ["NineThirty", "Ten"], "9:30 PM sorts before 10:00 PM")
+
+  const midnight = run("homeView", soonScope(2000, [
+    { name: "After", title: "AfterMidnight", start: 2000 + 1800, sub: "00:10 · CH 1 · After" },
+    { name: "Before", title: "BeforeMidnight", start: 2000 + 900, sub: "23:55 · CH 2 · Before" }
+  ]))
+  assert.deepEqual(midnight[0].cards.map(c => c.title), ["BeforeMidnight", "AfterMidnight"], "23:55 sorts before 00:10 across midnight")
 }
 
 console.log("playback: ok")
