@@ -354,13 +354,13 @@ def tidy(lst):
 
 
 def previous(path):
-    """The listings written last time: {} if there are none, None if they're
+    """The listings written last time: {"shows": {}} if there are none, None if they're
     there but can't be read back (too big, or broken)"""
     try:
         with open(path, "rb") as f:
             raw = f.read(MAX_OLD + 1)
     except FileNotFoundError:
-        return {}
+        return {"shows": {}}
     except OSError:
         return None
     if len(raw) > MAX_OLD:
@@ -431,7 +431,7 @@ def main():
         if old is None:
             say({"done": True, "matched": 0})
             return
-        shows = dict(old["shows"], **shows)
+        shows = dict(old.get("shows") or {}, **shows)
         if isinstance(old.get("from"), int) and isinstance(old.get("to"), int):
             start, end = min(start, old["from"]), max(end, old["to"])
     data = {"version": 1, "fetched": int(time.time()), "from": start, "to": end, "sources": report, "shows": shows}
