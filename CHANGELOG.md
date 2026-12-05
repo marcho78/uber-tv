@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **DVR recordings with long non-ASCII titles no longer fail with `ENAMETOOLONG`.** `bin/om-pg-dvr`'s `clean()` and `safe_name()` now enforce UTF-8 byte limits instead of character counts so filenames (including `.part.ts`) stay within Linux's 255-byte `NAME_MAX`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
