@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Partial border overrides on phone remote states (including built-in `statusItem:alert`) no longer erase the base border width.** `Remote.js`'s `resolveStyle()` now emits only border fields explicitly specified in the style, dropping empty all-invalid border objects.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
