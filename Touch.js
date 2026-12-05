@@ -94,10 +94,11 @@ function split(hints) {
 }
 
 // How many of the buttons fit in the room, given their widths and the gap,
-// leaving space for ⋯ when not all of them do (room 0: no limit)
+// leaving space for ⋯ when not all of them do (room 0: no limit; room < 0: none fit)
 function fitCount(widths, gap, room, moreWidth) {
   var n = widths.length
-  if (!(room > 0)) return n
+  if (room === 0 || !(room === room)) return n
+  if (room < 0) return 0
   var total = 0
   for (var i = 0; i < n; i++) total += widths[i] + (i ? gap : 0)
   if (total <= room) return n
