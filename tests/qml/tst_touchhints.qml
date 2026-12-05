@@ -128,8 +128,6 @@ Item {
       for (var i = 0; i < b.length; i++) {
         verify(b[i].height >= guide.fingerPx && b[i].width >= guide.fingerPx, b[i].label + " is finger-sized: " + b[i].width + "x" + b[i].height)
       }
-      var shot = grabImage(hints)
-      shot.save("/tmp/claude-1000/-home-marcho-projects-omarchy-plugins-om-pg/7ff86474-6d7f-4124-92be-1bc5de7b1344/scratchpad/touch-row-wide.png")
     }
 
     function test_a_tap_runs_its_own_touch_once() {
@@ -169,14 +167,10 @@ Item {
       verify(hints.implicitWidth <= 620 + 1, "the row stays in its room: " + hints.implicitWidth)
       var shown = l.slice(1, l.length - 1)
       compare(shown.concat(hints.touchRest.map(function(h) { return h.label })), ["Watch", "Library", "Search", "Mini player", "Style", "Settings", "Nav rail"], "nothing lost: shown, then under ⋯")
-      var shot = grabImage(hints)
-      shot.save("/tmp/claude-1000/-home-marcho-projects-omarchy-plugins-om-pg/7ff86474-6d7f-4124-92be-1bc5de7b1344/scratchpad/touch-row-narrow.png")
       mouseClick(buttons()[buttons().length - 1])
       compare(guide.touchMore.length, hints.touchRest.length, "⋯ opens the panel with the rest")
       waitForRendering(morePanel)
       verify(morePanel.visible)
-      var shot2 = grabImage(top)
-      shot2.save("/tmp/claude-1000/-home-marcho-projects-omarchy-plugins-om-pg/7ff86474-6d7f-4124-92be-1bc5de7b1344/scratchpad/touch-more.png")
     }
 
     function test_screen_readers_find_and_press_them() {
