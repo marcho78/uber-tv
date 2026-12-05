@@ -312,6 +312,7 @@ def read(path, matcher, start, end, taken):
                 for score, url in matcher.candidates(xid, names):
                     if url not in taken and score > best.get(url, (0, ""))[0]:
                         best[url] = (score, xid)
+                        wanted = None
                 el.clear()
             elif el.tag == "programme":
                 if wanted is None:

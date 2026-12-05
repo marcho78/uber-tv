@@ -86,6 +86,14 @@ def reset():
 # ---- reading ----
 reset()
 check("plain listings are read and matched", titles(write("plain.xml", LISTING)) == (1, ["News at noon", "The afternoon"]))
+interleaved = (b'<?xml version="1.0"?><tv>'
+               b'<channel id="other.us"><display-name>Other</display-name></channel>'
+               b'<programme start="20261018120000 +0000" stop="20261018130000 +0000" channel="other.us"><title>First</title></programme>'
+               b'<channel id="cnn.us"><display-name>CNN</display-name></channel>'
+               b'<programme start="20261018120000 +0000" stop="20261018130000 +0000" channel="cnn.us"><title>Interleaved CNN</title></programme>'
+               b'</tv>')
+check("channels interleaved after earlier programmes are still matched",
+      titles(write("interleaved.xml", interleaved)) == (2, ["Interleaved CNN"]))
 check("gzipped listings too", titles(write("g.xml.gz", gzip.compress(LISTING))) == (1, ["News at noon", "The afternoon"]))
 check("xz'd listings too", titles(write("x.xml.xz", lzma.compress(LISTING))) == (1, ["News at noon", "The afternoon"]))
 half = len(LISTING) // 2
