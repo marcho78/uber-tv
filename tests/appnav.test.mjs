@@ -286,5 +286,17 @@ console.log("appnav: all passed")
   assert.equal(N.current(tm, s2).thing.id, "n3")
   assert.equal(N.placement("browse", "page"), "push", "a page goes on the stack")
   assert.deepEqual(N.lines(L.model({ kind: "page", value: { title: "A", sections: [] } }, env(600))), [], "and has no lines")
+
+  // entering a vertical list from above starts at its first item even if its last item was remembered
+  const sc = L.model({ kind: "screen", value: { rows: [
+    { id: "top", title: "Top", layout: "row", items: [item("t1")] },
+    { id: "mid", title: "Mid", layout: "list", items: [item("l1"), item("l2"), item("l3")] },
+    { id: "bot", title: "Bot", layout: "row", items: [item("b1")] }
+  ]}}, env(600))
+  let vs = null
+  for (let i = 0; i < 4; i++) vs = N.move(sc, vs, "down")
+  vs = N.normalize(sc, { line: 0, col: 0, cols: vs.cols })
+  vs = N.move(sc, vs, "down")
+  assert.equal(vs.item, "l1", "entering a vertical list from above lands on its first item")
 }
 console.log("appnav: api 4 all passed")

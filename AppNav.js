@@ -102,7 +102,7 @@ function toLine(ls, target, cols, fromBelow) {
   var line = ls[target]
   var n = stops(line)
   var col = remembered(cols, line)
-  if (fromBelow && vertical(line)) col = n - 1
+  if (vertical(line)) col = fromBelow ? n - 1 : 0
   else if (col === undefined) col = fromBelow && line.layout === "grid" ? Math.floor((n - 1) / Math.max(1, line.cols)) * Math.max(1, line.cols) : 0
   return make(ls, target, Math.min(n - 1, col), cols)
 }
