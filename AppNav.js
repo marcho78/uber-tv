@@ -122,7 +122,7 @@ function move(model, sel, key) {
   for (var k in prev) cols[k] = prev[k]
   cols["r:" + rowOf(line)] = at.col
   if (key === "left") {
-    if (lay === "list") return null
+    if (lay === "list" || lay === "ticker") return null
     if (lay === "grid" ? at.col % c === 0 : at.col === 0) return null
     return make(ls, at.line, at.col - 1, prev)
   }
