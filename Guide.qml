@@ -7873,7 +7873,11 @@ Item {
   function remotePowerOn(r) {
     if (r < 0) r = root.tunedRow >= 0 ? root.tunedRow : (root.visibleRows[0] || 0)
     if (!root.streamOk(r, function() { root.remotePowerOn(r) })) return
-    root.summonGuide(root.tune(r) === "ok")
+    root.bufferNext = true
+    var tuned = root.tune(r)
+    root.bufferNext = false
+    if (tuned === "ok") root.row = r
+    root.summonGuide(tuned === "ok")
   }
 
   // A button on a phone, doing what the same key would on the TV.
@@ -7924,10 +7928,19 @@ Item {
       if (root.askToWatch(i, function() { root.remoteCommand("tune", number, by) })) return
       if (!on && !root.opened) { root.remotePowerOn(i); return }
       if (!root.streamOk(i, function() { root.remoteCommand("tune", number, by) })) return
-      if (root.tune(i) !== "ok") return
-      if (root.pip) root.showPipBanner()
-      else if (root.watching) root.showBanner()
-      else if (root.opened) { root.row = i; root.showRow(i) }
+      if (root.pip) {
+        if (root.tune(i) !== "ok") return
+        root.showPipBanner()
+        return
+      }
+      if (root.dialog && root.dialog !== "style") root.closeDialog()
+      root.bufferNext = true
+      var tuned = root.tune(i)
+      root.bufferNext = false
+      if (tuned !== "ok") return
+      root.row = i
+      if (root.opened) { root.watching = true; root.showBanner() }
+      else root.summonGuide(true)
       return
     }
     if (cmd === "guide") {
