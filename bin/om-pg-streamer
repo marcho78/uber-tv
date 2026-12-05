@@ -43,13 +43,101 @@ import os
 import pathlib
 import re
 import secrets
+import select
+import subprocess
 import sys
 import threading
 import time
+import types
 import urllib.parse
 import urllib.request
+import zipfile
 
-import yt_dlp
+YTDLP_BIN = "/usr/bin/yt-dlp"
+YTDLP_TIMEOUT = 30
+YTDLP_MAX_BYTES = 16 * 1024 * 1024
+
+
+class _SubprocessYDL:
+    """Fallback when yt_dlp isn't importable (e.g. a non-zipapp /usr/bin/yt-dlp binary)."""
+
+    def __init__(self, opts=None, binary=YTDLP_BIN):
+        self._binary = binary
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def extract_info(self, url, download=False):
+        cmd = [self._binary, "--ignore-config", "--no-plugins", "-J", "--no-warnings"]
+        if os.path.isfile("/usr/bin/node"):
+            cmd += ["--js-runtimes", "node:/usr/bin/node"]
+        cmd += ["--", url]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            fd = proc.stdout.fileno()
+            out = bytearray()
+            deadline = time.monotonic() + YTDLP_TIMEOUT
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    proc.kill()
+                    proc.wait()
+                    raise TimeoutError("yt-dlp timed out")
+                ready, _, _ = select.select([fd], [], [], left)
+                if not ready:
+                    proc.kill()
+                    proc.wait()
+                    raise TimeoutError("yt-dlp timed out")
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break
+                out.extend(chunk)
+                if len(out) > YTDLP_MAX_BYTES:
+                    proc.kill()
+                    proc.wait()
+                    raise ValueError("yt-dlp output too big")
+            proc.wait(timeout=max(0.1, deadline - time.monotonic()))
+        except BaseException:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            raise
+        finally:
+            if proc.stdout:
+                proc.stdout.close()
+        if proc.returncode != 0:
+            raise LookupError(f"yt-dlp exited {proc.returncode}")
+        return json.loads(out.decode())
+
+
+def _load_yt_dlp(binary=YTDLP_BIN):
+    """Loads yt_dlp from Python's path, or from Omarchy/Arch's /usr/bin/yt-dlp zipapp,
+    falling back to invoking the binary when it isn't a zipapp."""
+    try:
+        import yt_dlp as mod
+        return mod
+    except ModuleNotFoundError:
+        pass
+    if binary and os.path.isfile(binary) and zipfile.is_zipfile(binary):
+        added = binary not in sys.path
+        if added:
+            sys.path.append(binary)
+        try:
+            import yt_dlp as mod
+            return mod
+        except ModuleNotFoundError:
+            if added:
+                try:
+                    sys.path.remove(binary)
+                except ValueError:
+                    pass
+    return types.SimpleNamespace(YoutubeDL=lambda opts=None: _SubprocessYDL(opts, binary=binary))
+
+
+yt_dlp = _load_yt_dlp()
 
 try:
     import gi
@@ -119,7 +207,10 @@ def playlist(video_id, height=MAX_HEIGHT):
         hit = cache.get(video_id)
     if hit and hit[0] > time.time():
         return trim(hit[1], height)
-    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "noprogress": True}) as ydl:
+    opts = {"quiet": True, "no_warnings": True, "noprogress": True}
+    if os.path.isfile("/usr/bin/node"):
+        opts["js_runtimes"] = {"deno": {"path": None}, "node": {"path": "/usr/bin/node"}}
+    with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info("https://www.youtube.com/watch?v=" + video_id, download=False)
     manifest = next((f["manifest_url"] for f in info.get("formats", [])
                      if f.get("protocol", "").startswith("m3u8") and f.get("manifest_url")), None)
