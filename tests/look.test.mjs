@@ -1064,6 +1064,29 @@ assert.equal(L.bgFloored("image", "", "theme"), false)
       assert.ok(!body.some(l => /^\s*z\s*:/.test(l)), "no z: " + lines[at].trim())
     }
   }
+  // ChannelTable lineup click updates slotOffset when clicking a show past windowEnd
+  {
+    const ct = readFileSync(new URL("../ui/ChannelTable.qml", import.meta.url), "utf8")
+    const at = ct.indexOf("id: showRow")
+    assert.ok(at > 0, "showRow delegate found")
+    const seg = ct.slice(at)
+    const clickStart = seg.indexOf("onClicked:")
+    assert.ok(clickStart > 0, "showRow onClicked found")
+    const clickLine = seg.slice(clickStart, seg.indexOf("\n", clickStart)).trim()
+    const runClick = clickLine === "onClicked: {"
+      ? new Function("guide", "showRow", block(seg, "onClicked: {"))
+      : new Function("guide", "showRow", clickLine.slice("onClicked:".length).trim())
+    const slot = 1800
+    const g = {
+      now: 10000, slot, maxSlotOffset: 24, slotOffset: 0, cursorTime: 10000,
+      get windowStart() { return Math.floor(this.now / this.slot) * this.slot + this.slotOffset * this.slot },
+      get windowEnd() { return this.windowStart + this.slot * 4 },
+      get cursorAt() { return Math.max(this.windowStart, Math.min(this.windowEnd - 1, this.cursorTime)) },
+    }
+    const futureStart = g.windowEnd + 3600
+    runClick(g, { modelData: { start: futureStart } })
+    assert.equal(g.cursorAt, futureStart, "clicking a future lineup show moves slotOffset so cursorAt lands on that show instead of clamping to windowEnd - 1")
+  }
 }
 
 console.log("look: all good")

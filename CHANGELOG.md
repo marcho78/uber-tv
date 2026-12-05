@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Update `guide.slotOffset` when clicking a future show in Terminal layout's lineup pane (`ChannelTable.qml`), so `cursorAt` selects the clicked show instead of clamping to `windowEnd - 1`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
