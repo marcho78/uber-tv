@@ -3611,6 +3611,61 @@ class StreamRedirects(unittest.IsolatedAsyncioTestCase):
             await h.stop()
             net.exchange = real
 
+    async def test_relay_partial_206_under_probe_not_marked_complete(self):
+        import struct
+        styp = struct.pack(">I4s4sI4s", 20, b"styp", b"msdh", 0, b"msdh")
+        mfhd = struct.pack(">I4s", 16, b"mfhd") + b"\x00" * 8
+        moof = struct.pack(">I4s", 8 + len(mfhd), b"moof") + mfhd
+        mdat = struct.pack(">I4s", 100000, b"mdat") + b"\x00" * (100000 - 8)
+        fmp4_seg = styp + moof + mdat
+        ftyp = struct.pack(">I4s4sI4s", 20, b"ftyp", b"isom", 0, b"isom")
+        mp4 = ftyp + mdat
+
+        async def serve(r, w):
+            head = (await r.readuntil(b"\r\n\r\n")).decode("latin-1")
+            target = head.splitlines()[0].split()[1]
+            hdrs = dict((l.split(":", 1)[0].lower(), l.split(":", 1)[1].strip()) for l in head.splitlines()[1:] if ":" in l)
+            blob = fmp4_seg if target == "/seg.m4s" else mp4
+            a, b = [int(x) for x in hdrs["range"].split("=")[1].split("-")]
+            if target == "/direct.mp4":
+                b = min(b, a + 32767)
+            body = blob[a:b + 1]
+            w.write(f"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {a}-{b}/{len(blob)}\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode() + body)
+            await w.drain()
+            w.close()
+
+        srv = await asyncio.start_server(serve, "127.0.0.1", 0)
+        base = f"http://127.0.0.1:{srv.sockets[0].getsockname()[1]}"
+        appdir = os.path.join(WORK, "relay_206_app")
+        os.makedirs(appdir, exist_ok=True)
+        with open(os.path.join(appdir, "app.json"), "w") as f:
+            json.dump({"id": "tv.example.r206", "name": "R", "version": "1.0.0", "api": 4, "kind": "app",
+                       "author": "T", "main": "main.py", "permissions": {"server": {"label": "S"}, "play": True}}, f)
+        with open(os.path.join(appdir, "main.py"), "w") as f:
+            f.write("from uber_tv import app\napp.run()\n")
+        rt = apprun.Runtime({"appDir": appdir, "gen": 1, "locale": "en-US", "settings": {}, "server": base + "/",
+                             "pin": "", "storePath": os.path.join(WORK, "r206_s"), "secretsPath": os.path.join(WORK, "r206_sec"),
+                             "logPath": os.path.join(WORK, "r206_log"), "imageDir": os.path.join(WORK, "r206_img"), "online": True}, lambda f: None)
+        try:
+            await rt.relay.start()
+            sess = rt.relay.open_session({})
+            u_seg = net.parse_url(base + "/seg.m4s")
+            u_rel = net.parse_url(rt.relay.link(rt.relay.add(sess, u_seg, [], "segment"), "segment", u_seg))
+            r1, w1 = await asyncio.open_connection(u_rel.host, u_rel.port)
+            w1.write(f"GET {u_rel.target} HTTP/1.1\r\nHost: {u_rel.authority}\r\nRange: bytes=0-4095\r\nConnection: close\r\n\r\n".encode())
+            await w1.drain()
+            status1 = (await r1.read()).split(b"\r\n", 1)[0].decode()
+            w1.close()
+            self.assertTrue(status1.startswith("HTTP/1.1 206"), f"segment 4KB range should return 206, got {status1}")
+
+            u_dir = net.parse_url(base + "/direct.mp4")
+            e_dir = rt.relay.entries[rt.relay.add(sess, u_dir, [], "play")]
+            await rt.relay.classify(e_dir)
+            self.assertEqual(e_dir.fmt, "mp4")
+        finally:
+            await rt.relay.close()
+            srv.close()
+
 
 if __name__ == "__main__":
     try:

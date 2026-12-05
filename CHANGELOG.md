@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Check `Content-Range` total length on HTTP 206 responses in `om-pg-apprun` `Relay.classify()` and `Relay.stream()` instead of treating any partial chunk under 64 KB as a complete file, fixing HTTP 502 failures on small fMP4 ranges and CDN-capped MP4 probes.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added
