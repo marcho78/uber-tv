@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **Double-clicking a show in the Terminal layout's lineup pane now watches the channel.** Previously `ui/ChannelTable.qml` only selected the show on click and ignored double-clicks.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

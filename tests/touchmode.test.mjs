@@ -428,6 +428,14 @@ for (const f of ["ui/ChannelTable.qml", "ui/FlapBoard.qml"]) {
   assert.deepEqual(g.watched, [], f + ": tablet mode off, a tap is a click")
   assert.match(src.slice(at, at + 600), /onDoubleClicked: if \(!guide\.managing\) guide\.watch\(rowItem\.r\)/, f + ": a double click watches")
 }
+// Terminal layout's lineup show rows also double-click to watch (and tap-when-chosen on touch)
+{
+  const src = read("ui/ChannelTable.qml")
+  const at = src.indexOf("id: showRow")
+  assert.ok(at >= 0, "showRow in ChannelTable.qml")
+  const area = src.slice(src.indexOf("MouseArea {", at), src.indexOf("MouseArea {", at) + 700)
+  assert.match(area, /onDoubleClicked: if \(!guide\.managing\) guide\.watch\(guide\.row\)/, "ChannelTable lineup show row double-clicks to watch")
+}
 // The grid in tablet mode: a tap chooses a show, a tap on the one chosen
 // watches it (a double click too, as before), a finger held on one opens its
 // choices; with the mouse a hold does nothing. A finger dragged sideways
