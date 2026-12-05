@@ -4520,10 +4520,14 @@ Item {
   }
 
   function showGuide() {
+    root.screen = "guide"
+    root.libDetail = null
     root.watching = false
     if (root.tunedRow >= 0) root.row = root.tunedRow
     root.slotOffset = 0
     root.cursorTime = Date.now() / 1000
+    keys.forceActiveFocus()
+    Qt.callLater(function() { root.showRow(root.row) })
   }
 
   function surf(delta) {

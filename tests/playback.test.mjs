@@ -83,6 +83,26 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // showGuide leaves full screen and returns to the program guide even when
+  // watching began from Home or Search (otherwise the channel's audio plays
+  // behind Home/Search with no preview box)
+  const sgStart = src.indexOf("function showGuide() {")
+  const sgBody = body(src, src.indexOf("{", sgStart))
+  for (const from of ["home", "search", "library", "guide"]) {
+    let focused = 0, shown = []
+    const root = { screen: from, libDetail: { id: "x" }, watching: true, tunedRow: 5, row: 1, slotOffset: 3, cursorTime: 0,
+                   showRow(r) { shown.push(r) } }
+    const keys = { forceActiveFocus() { focused++ } }
+    const Qt = { callLater(fn) { fn() } }
+    new Function("root", "keys", "Qt", sgBody)(root, keys, Qt)
+    assert.equal(root.screen, "guide", "showGuide from " + from + " switches screen to guide")
+    assert.equal(root.watching, false, "showGuide from " + from + " exits full screen")
+    assert.equal(root.libDetail, null, "showGuide from " + from + " clears libDetail")
+    assert.equal(root.row, 5, "showGuide selects tunedRow")
+    assert.deepEqual(shown, [5], "showGuide scrolls to tunedRow")
+    assert.equal(focused, 1, "showGuide restores key focus")
+  }
 }
 
 console.log("playback: ok")
