@@ -3611,6 +3611,33 @@ class StreamRedirects(unittest.IsolatedAsyncioTestCase):
             await h.stop()
             net.exchange = real
 
+    async def test_stream_audits_refused_hosts_and_allows_net_host_matching_server(self):
+        appdir = os.path.join(WORK, "stream_rules_app")
+        os.makedirs(appdir, exist_ok=True)
+        with open(os.path.join(appdir, "app.json"), "w") as f:
+            json.dump({"id": "tv.example.sr", "name": "SR", "version": "1.0.0", "api": 4, "kind": "app",
+                       "author": "T", "main": "main.py",
+                       "permissions": {"server": {"label": "S"}, "net": ["same.example.com"]}}, f)
+        with open(os.path.join(appdir, "main.py"), "w") as f:
+            f.write("from uber_tv import app\napp.run()\n")
+        frames, sent = [], []
+        rt = apprun.Runtime({"appDir": appdir, "gen": 1, "locale": "en-US", "settings": {},
+                             "server": "https://same.example.com/", "pin": "",
+                             "storePath": os.path.join(WORK, "sr_s"), "secretsPath": os.path.join(WORK, "sr_sec"),
+                             "activityPath": os.path.join(WORK, "sr_act"), "logPath": os.path.join(WORK, "sr_log"),
+                             "imageDir": os.path.join(WORK, "sr_img"), "online": False}, frames.append)
+        rt.to_app = sent.append
+
+        st1 = {"id": 1, "view": 1, "started": rt.loop.time(), "said": False}
+        rt.stream = st1
+        await rt.run_stream(st1, "https://evil.example.com/events")
+        self.assertTrue(any(f.get("t") == "refused" for f in frames), "refused stream host must emit refused frame and audit in Activity")
+
+        st2 = {"id": 2, "view": 1, "started": rt.loop.time(), "said": False}
+        rt.stream = st2
+        await rt.run_stream(st2, "https://same.example.com/events")
+        self.assertEqual(sent[-1]["error"]["code"], "offline", "permitted net host sharing origin with server must not be refused as origin")
+
 
 if __name__ == "__main__":
     try:

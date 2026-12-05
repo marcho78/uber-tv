@@ -1586,9 +1586,6 @@ class Runtime:
         try:
             # its net hosts only, at every hop: a redirect to the server is refused
             rules = net.Rules(self.perms["net"], None, self.perms.get("netWrite"))
-            url = net.parse_url(raw_url)
-            if self.rules.check(url, "GET") != "net":
-                raise net.NetError("origin", "a stream goes to one of its net hosts")
             res = await asyncio.wait_for(self.open(raw_url, "GET", None, None, what="stream", rules=rules), 30)
             ctype = (res.header("content-type") or "").split(";")[0].strip().lower()
             if res.status != 200:
