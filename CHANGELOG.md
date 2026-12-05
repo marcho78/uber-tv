@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- **YouTube playback works when `yt-dlp` is packaged as a standalone zipapp.** On Arch Linux / Omarchy where `/usr/bin/yt-dlp` is a zipapp rather than a `site-packages` module, `om-pg-streamer` failed on startup with `ModuleNotFoundError: No module named 'yt_dlp'`, leaving YouTube channels and Video on Demand stuck on "No signal". The streamer now loads `yt_dlp` from `/usr/bin/yt-dlp` when it is a zipapp (configuring Node for YouTube's JS runtime when `/usr/bin/node` is installed) and falls back to invoking `/usr/bin/yt-dlp` cleanly otherwise.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

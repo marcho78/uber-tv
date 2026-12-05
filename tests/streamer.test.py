@@ -145,5 +145,98 @@ check("?h=-480 is refused", get(base + "?h=-480") == 400 and len(asked) == n)
 check("the wrong secret is still a 404", get("/wrong/play/ccccccccccc.m3u8?h=480") == 404 and len(asked) == n)
 server.shutdown()
 
+# ---- yt-dlp packaging: zipapp (Arch/Omarchy /usr/bin/yt-dlp) and CLI fallback ----
+import json as _json
+import shutil as _shutil
+import stat as _stat
+import subprocess as _subprocess
+import tempfile as _tempfile
+import zipfile as _zipfile
+
+_tmp = _tempfile.mkdtemp(prefix="om-pg-streamer-test-")
+try:
+    # 1. Standalone Python zipapp, as Arch/Omarchy packages /usr/bin/yt-dlp
+    _zip_path = os.path.join(_tmp, "yt-dlp")
+    with _zipfile.ZipFile(_zip_path, "w") as zf:
+        zf.writestr(
+            "yt_dlp/__init__.py",
+            "FROM_ZIPAPP = True\n"
+            "class YoutubeDL:\n"
+            "    def __init__(self, opts=None): self.opts = opts\n"
+            "    def __enter__(self): return self\n"
+            "    def __exit__(self, *a): return False\n"
+            "    def extract_info(self, url, download=False):\n"
+            "        return {'url': url, 'opts': self.opts}\n",
+        )
+    # Run in a clean interpreter where no site-packages yt_dlp can interfere
+    _probe = _subprocess.run(
+        [
+            sys.executable, "-I", "-c",
+            "import importlib.machinery, importlib.util, json, sys\n"
+            "sys.meta_path = [f for f in sys.meta_path]  # keep PathFinder for zipimport\n"
+            "loader = importlib.machinery.SourceFileLoader('om_pg_streamer', sys.argv[1])\n"
+            "spec = importlib.util.spec_from_loader('om_pg_streamer', loader)\n"
+            "mod = importlib.util.module_from_spec(spec)\n"
+            "loader.exec_module(mod)\n"
+            "sys.modules.pop('yt_dlp', None)\n"
+            "sys.path = [p for p in sys.path if 'yt-dlp' not in p and 'site-packages' not in p and 'dist-packages' not in p]\n"
+            "yt = mod._load_yt_dlp(sys.argv[2])\n"
+            "with yt.YoutubeDL({'quiet': True}) as ydl:\n"
+            "    res = ydl.extract_info('https://www.youtube.com/watch?v=aaaaaaaaaaa', download=False)\n"
+            "print(json.dumps({'from_zip': getattr(yt, 'FROM_ZIPAPP', False), 'url': res['url']}))\n",
+            HELPER, _zip_path,
+        ],
+        capture_output=True, text=True, timeout=15,
+    )
+    _zdata = _json.loads(_probe.stdout) if _probe.returncode == 0 and _probe.stdout.strip() else {}
+    check("loads yt_dlp from a zipapp binary when not in site-packages",
+          _probe.returncode == 0 and _zdata.get("from_zip") is True and _zdata.get("url", "").endswith("aaaaaaaaaaa"),
+          (_probe.returncode, _probe.stdout, _probe.stderr))
+
+    # 2. Non-zipapp CLI fallback (e.g. standalone native yt-dlp binary)
+    _cli = os.path.join(_tmp, "fake-yt-dlp")
+    with open(_cli, "w") as f:
+        f.write(
+            "#!/usr/bin/python3\n"
+            "import json, sys\n"
+            "args = sys.argv[1:]\n"
+            "if 'BIG' in args[-1]:\n"
+            "    sys.stdout.write('x' * 20000)\n"
+            "    sys.exit(0)\n"
+            "if 'SLOW' in args[-1]:\n"
+            "    import time; time.sleep(5)\n"
+            "    sys.exit(0)\n"
+            "print(json.dumps({'args': args, 'formats': [{'protocol': 'm3u8_native', 'manifest_url': 'https://manifest.example/ok'}]}))\n"
+        )
+    os.chmod(_cli, _stat.S_IRWXU)
+    _fallback = st._SubprocessYDL({}, binary=_cli)
+    _res = _fallback.extract_info("https://www.youtube.com/watch?v=ddddddddddd", download=False)
+    check("CLI fallback runs --ignore-config --no-plugins -J --no-warnings -- <url>",
+          "--ignore-config" in _res["args"] and "--no-plugins" in _res["args"] and "--" in _res["args"]
+          and _res["args"][-1] == "https://www.youtube.com/watch?v=ddddddddddd", _res)
+
+    _old_max, _old_to = st.YTDLP_MAX_BYTES, st.YTDLP_TIMEOUT
+    try:
+        st.YTDLP_MAX_BYTES = 1024
+        _capped = False
+        try:
+            st._SubprocessYDL({}, binary=_cli).extract_info("BIG", download=False)
+        except ValueError:
+            _capped = True
+        check("CLI fallback caps output size", _capped)
+
+        st.YTDLP_MAX_BYTES = _old_max
+        st.YTDLP_TIMEOUT = 0.2
+        _timed = False
+        try:
+            st._SubprocessYDL({}, binary=_cli).extract_info("SLOW", download=False)
+        except TimeoutError:
+            _timed = True
+        check("CLI fallback enforces timeout", _timed)
+    finally:
+        st.YTDLP_MAX_BYTES, st.YTDLP_TIMEOUT = _old_max, _old_to
+finally:
+    _shutil.rmtree(_tmp, ignore_errors=True)
+
 print("\n%d failed" % failures if failures else "\nall passed")
 sys.exit(1 if failures else 0)
