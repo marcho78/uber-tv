@@ -164,7 +164,7 @@ Item {
       return
     }
     // The apps boxes: asking first, Get apps, the review, an app's details
-    if (["appsOn", "devOn", "appCatalog", "appReview", "appInfo"].indexOf(guide.dialog) >= 0) {
+    if (["appsOn", "devOn", "unknownOn", "appCatalog", "appReview", "appInfo"].indexOf(guide.dialog) >= 0) {
       if (guide.appsBusy()) { event.accepted = true; return }
       if (k === Qt.Key_Up) guide.moveApps(-1, guide.byUser)
       else if (k === Qt.Key_Down) guide.moveApps(1, guide.byUser)

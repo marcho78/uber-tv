@@ -83,6 +83,11 @@ const body = (text, open) => {
   // openHome measures the cursor only against rows that are there
   const open = src.slice(src.indexOf("function openHome() {"), src.indexOf("function moveHome("))
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
+
+  // unknownOn ("Turn on third-party apps?") dialog must be handled by GuideKeys
+  const keys = read("GuideKeys.qml")
+  const m = keys.match(/if\s*\(\[([^\]]+)\]\.indexOf\(guide\.dialog\)\s*>=\s*0\)/)
+  assert.ok(m && m[1].includes('"unknownOn"'), "GuideKeys apps dialog branch handles unknownOn")
 }
 
 console.log("playback: ok")
