@@ -140,10 +140,24 @@ Item {
   }
   Component.onCompleted: Qt.callLater(lock.read)
 
+  property bool saveBusy: false
+  property var saveQueue: []
+
   function save(changes, done) {
-    lock.run("lock-save", changes, function(res) {
+    lock.saveQueue = lock.saveQueue.concat([{ changes: changes, done: done }])
+    if (!lock.saveBusy) lock.drainSaves()
+  }
+  function drainSaves() {
+    if (lock.saveBusy || !lock.saveQueue.length) return
+    var next = lock.saveQueue[0]
+    lock.saveQueue = lock.saveQueue.slice(1)
+    var payload = typeof next.changes === "function" ? next.changes() : next.changes
+    lock.saveBusy = true
+    lock.run("lock-save", payload, function(res) {
+      lock.saveBusy = false
       if (!res.ok) lock.note = lock.said(res, "it couldn't be saved")
-      if (done) done(res)
+      if (next.done) next.done(res)
+      lock.drainSaves()
     })
   }
 
@@ -228,10 +242,12 @@ Item {
     if (!chans.length) return
     if (!lock.loaded) { lock.ask(lock.failed ? "reset" : "unavailable", null, null, ""); return }
     var doIt = function() {
-      var lockThem = chans.some(function(c) { return !LockRules.isLocked(lock.idx, c) })
-      var changes = { channels: LockRules.setLocked(lock.entries, chans, lockThem, lock.guide.channels) }
-      if (lockThem) changes.on = true
-      lock.save(changes)
+      lock.save(function() {
+        var lockThem = chans.some(function(c) { return !LockRules.isLocked(lock.idx, c) })
+        var changes = { channels: LockRules.setLocked(lock.entries, chans, lockThem, lock.guide.channels) }
+        if (lockThem) changes.on = true
+        return changes
+      })
       lock.abandon()
     }
     if (!lock.set) lock.ask("new", doIt, null, "")
@@ -396,11 +412,11 @@ Item {
   }
   function act(key) {
     lock.note = ""
-    if (key === "on") lock.save({ on: !lock.on })
+    if (key === "on") lock.save(function() { return { on: !lock.on } })
     else if (key === "change") lock.ask("current", null, null, "lockSettings")
     else if (key === "channels") { lock.query = ""; lock.listCursor = 0; lock.guide.dialog = "lockChannels" }
-    else if (key === "unlock") lock.save({ unlockFor: LockRules.nextUnlock(lock.unlockFor) })
-    else if (key === "titles") lock.save({ titles: !lock.titles })
+    else if (key === "unlock") lock.save(function() { return { unlockFor: LockRules.nextUnlock(lock.unlockFor) } })
+    else if (key === "titles") lock.save(function() { return { titles: !lock.titles } })
   }
 
   // ---- the list of channels ----
@@ -409,9 +425,12 @@ Item {
     var it = lock.listed[lock.listCursor]
     if (!it) return
     var ch = lock.guide.channels[it.row]
-    var changes = { channels: LockRules.setLocked(lock.entries, [ch], !it.locked, lock.guide.channels) }
-    if (!it.locked) changes.on = true
-    lock.save(changes)
+    lock.save(function() {
+      var want = !LockRules.isLocked(lock.idx, ch)
+      var changes = { channels: LockRules.setLocked(lock.entries, [ch], want, lock.guide.channels) }
+      if (want) changes.on = true
+      return changes
+    })
   }
 
   // ---- keys and the phone ----

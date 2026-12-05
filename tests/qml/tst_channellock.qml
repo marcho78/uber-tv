@@ -213,6 +213,33 @@ Item {
       compare(g.dialog, "")
       verify(!l.set && !l.on && !l.blocks(g.channels[0]), "reset: no passcode, nothing locked")
     }
+
+    function test_rapid_channel_toggles_keep_both_locked() {
+      make()
+      answer("lock-read", state({ channels: [] }))
+      g.dialog = "lockChannels"
+      l.listCursor = 0
+      l.toggleListed()                      // save #1 in flight
+      l.listCursor = 1
+      l.toggleListed()                      // save #2 queued while #1 is in flight
+      compare(calls.filter(function(c) { return c.cmd === "lock-save" }).length, 1, "second save waits until first finishes")
+      var c1 = answer("lock-save", state({ on: true, channels: calls[1].req.channels }))
+      compare(calls.filter(function(c) { return c.cmd === "lock-save" }).length, 2, "second save starts after first returns")
+      var c2 = answer("lock-save", state({ on: true, channels: calls[2].req.channels }))
+      compare(l.entries.length, 2, "both channels stay locked instead of second save wiping the first")
+      verify(l.blocks(g.channels[0]) && l.blocks(g.channels[1]), "both channels are blocked")
+    }
+
+    function test_rapid_unlock_duration_advances_twice() {
+      make()
+      answer("lock-read", state({ unlockFor: "tv" }))
+      l.act("unlock")                       // tv -> 60
+      l.act("unlock")                       // queued: 60 -> 240
+      answer("lock-save", state({ unlockFor: calls[1].req.unlockFor }))
+      compare(l.unlockFor, 60)
+      answer("lock-save", state({ unlockFor: calls[2].req.unlockFor }))
+      compare(l.unlockFor, 240, "second press advances from updated state rather than repeating 60")
+    }
   }
 
   Component {
