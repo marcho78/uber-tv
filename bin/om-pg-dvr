@@ -520,7 +520,7 @@ def reconcile(st, now=None, missed=None):
             continue
         root, problem = verify(r.get("place"))
         size = 0
-        if root and problem != "drive":
+        if root and not problem:
             size = settle(root, r)
         r.pop("source", None)
         r.pop("handoff", None)
@@ -553,8 +553,14 @@ def settle(root, r):
             with contextlib.suppress(OSError):
                 os.unlink(part, dir_fd=dfd)
             return 0
-        place_file(dfd, part, name)
-        return st.st_size
+        try:
+            place_file(dfd, part, name)
+            return st.st_size
+        except OSError:
+            try:
+                return os.lstat(name, dir_fd=dfd).st_size
+            except OSError:
+                return 0
     finally:
         os.close(dfd)
 
@@ -1349,17 +1355,23 @@ def remove(rid):
         root, problem = verify(r.get("place"))
         gone = False
         name = r.get("file") or ""
-        if root and problem != "drive" and safe_name(name):
-            dfd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        if root and not problem and safe_name(name):
             try:
-                for n in (name, part_name(name), os.path.splitext(name)[0] + ".json"):
-                    with contextlib.suppress(FileNotFoundError):
-                        if stat.S_ISREG(os.lstat(n, dir_fd=dfd).st_mode):
-                            os.unlink(n, dir_fd=dfd)
-                drop_work(dfd, rid)
-                gone = True
-            finally:
-                os.close(dfd)
+                dfd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            except OSError:
+                dfd = None
+            if dfd is not None:
+                try:
+                    for n in (name, part_name(name), os.path.splitext(name)[0] + ".json"):
+                        with contextlib.suppress(FileNotFoundError):
+                            if stat.S_ISREG(os.lstat(n, dir_fd=dfd).st_mode):
+                                os.unlink(n, dir_fd=dfd)
+                    drop_work(dfd, rid)
+                    gone = True
+                except OSError:
+                    gone = False
+                finally:
+                    os.close(dfd)
         thumb = os.path.join(thumbs_dir(), "rec-%s.jpg" % rid)
         with contextlib.suppress(OSError):
             os.unlink(thumb)

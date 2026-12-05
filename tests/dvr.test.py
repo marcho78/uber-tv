@@ -896,6 +896,35 @@ check("then done", dvr.load()["recordings"][vid]["state"] == "done" and len(said
 check("a recording keeps its provider (bounded, opaque)", dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "src:abcdefabcdef"}, int(time.time()))[0]["provider"] == "src:abcdefabcdef"
       and dvr.job_from({"kind": "iptv", "url": "http://x/1", "end": int(time.time()) + 60, "provider": "http://evil/"}, int(time.time()))[0]["provider"] == "")
 
+# ---- readonly drive does not crash reconcile() or remove() ----
+ro_dir = os.path.join(TMP, "ro-place")
+os.makedirs(ro_dir, exist_ok=True)
+with open(os.path.join(ro_dir, "ro_test.part.ts"), "wb") as f:
+    f.write(b"123456")
+with open(os.path.join(ro_dir, "ro_test.ts"), "wb") as f:
+    f.write(b"existing")
+orig_verify = dvr.verify
+try:
+    dvr.verify = lambda pl: (ro_dir, "readonly")
+    ro_id = "00000000000000b1"
+    st_ro = dvr.load()
+    st_ro["recordings"][ro_id] = {
+        "id": ro_id, "kind": "iptv", "state": "recording", "title": "RO",
+        "channel": {"name": "RO", "hash": "2" * 64}, "created": int(time.time()) - 300,
+        "beat": int(time.time()) - 300, "place": place, "file": "ro_test.ts",
+    }
+    dvr.save(st_ro)
+    changed_ro = dvr.reconcile(st_ro, int(time.time()))
+    check("reconcile handles readonly drive without crashing", changed_ro and st_ro["recordings"][ro_id]["state"] == "failed", st_ro["recordings"][ro_id])
+    dvr.save(st_ro)
+    rem_ro = dvr.remove(ro_id)
+    check("remove handles readonly drive cleanly as forgotten", rem_ro == {"ok": True, "forgotten": True}, rem_ro)
+    # settle() also handles colliding destination filename without crashing
+    settled_sz = dvr.settle(ro_dir, {"file": "ro_test.ts"})
+    check("settle handles colliding destination file without crashing", settled_sz == len(b"existing"), settled_sz)
+finally:
+    dvr.verify = orig_verify
+
 shutil.rmtree(TMP, ignore_errors=True)
 up.shutdown()
 if failures:
