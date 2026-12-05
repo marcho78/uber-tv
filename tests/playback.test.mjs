@@ -85,4 +85,32 @@ const body = (text, open) => {
   assert.match(open, /if \(root\.homeOnScreen\) root\.homeRow = /, "openHome clamps only with Home on screen")
 }
 
+// ---- AppPlayback seek() guards zero duration and updates pb.position before reporting "seeked" ----
+{
+  const apSrc = read("AppPlayback.qml")
+  const fnBody = name => {
+    const i = apSrc.indexOf(name)
+    assert.ok(i >= 0, "missing: " + name)
+    return body(apSrc, apSrc.indexOf("{", i))
+  }
+  const seek = new Function("pb", "seconds", fnBody("function seek(seconds) {"))
+  const seekTo = new Function("pb", "seconds", fnBody("function seekTo(seconds) {"))
+
+  const ev0 = []
+  const pb0 = { closing: false, position: 120, player: { seekable: true, duration: 0, position: 120000 }, event: s => ev0.push([s, pb0.position]) }
+  seek(pb0, 10)
+  assert.equal(pb0.player.position, 120000, "seek() ignores streams with duration 0 instead of snapping to 0:00")
+  assert.deepEqual(ev0, [], "no seeked event on zero-duration stream")
+
+  const ev1 = []
+  const pb1 = { closing: false, position: 120, player: { seekable: true, duration: 600000, position: 120000 }, event: s => ev1.push([s, pb1.position]) }
+  seek(pb1, 10)
+  assert.deepEqual(ev1, [["seeked", 130]], "seek() updates pb.position before emitting seeked")
+
+  const ev2 = []
+  const pb2 = { closing: false, position: 120, player: { seekable: true, duration: 600000, position: 120000 }, event: s => ev2.push([s, pb2.position]) }
+  seekTo(pb2, 240)
+  assert.deepEqual(ev2, [["seeked", 240]], "seekTo() updates pb.position before emitting seeked")
+}
+
 console.log("playback: ok")
