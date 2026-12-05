@@ -99,7 +99,7 @@ def trim(master, max_height=MAX_HEIGHT):
     group = attrs(inf).get("AUDIO", "").strip('"')
     audio = [l for l in lines if l.startswith("#EXT-X-MEDIA") and "TYPE=AUDIO" in l
              and f'GROUP-ID="{group}"' in l]
-    original = next((l for l in audio if "original" in l), None) \
+    original = next((l for l in audio if "original" in l.lower()), None) \
         or next((l for l in audio if "DEFAULT=YES" in l), None) \
         or (audio[0] if audio else None)
 

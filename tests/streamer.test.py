@@ -145,5 +145,17 @@ check("?h=-480 is refused", get(base + "?h=-480") == 400 and len(asked) == n)
 check("the wrong secret is still a 404", get("/wrong/play/ccccccccccc.m3u8?h=480") == 404 and len(asked) == n)
 server.shutdown()
 
+# ---- original audio matching is case-insensitive ("English (Original)") ----
+dubbed_master = (
+    "#EXTM3U\n"
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a1",NAME="Spanish",DEFAULT=YES,URI="https://example.invalid/es.m3u8"\n'
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a1",NAME="English (Original)",DEFAULT=NO,URI="https://example.invalid/en.m3u8"\n'
+    '#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1280x720,CODECS="avc1.640028",AUDIO="a1"\n'
+    "https://example.invalid/v720.m3u8\n"
+)
+trimmed = st.trim(dubbed_master, 1080)
+check('trim picks capitalized "English (Original)" over dubbed DEFAULT=YES',
+      "English (Original)" in trimmed and "Spanish" not in trimmed, trimmed)
+
 print("\n%d failed" % failures if failures else "\nall passed")
 sys.exit(1 if failures else 0)
