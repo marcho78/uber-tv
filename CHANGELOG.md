@@ -10,6 +10,12 @@ versions (0.2.1…) bring fixes and small additions. 1.0.0 will be the public re
 and id are final (the rename to Uber TV) and the app interface is declared
 stable.
 
+## [Unreleased]
+
+### Fixed
+
+- Reject non-Latin-1 request header values in `lib/appnet.py` `check_headers()` with `NetError("headers")` instead of crashing `exchange()` with an unhandled `UnicodeEncodeError` after connecting, and guard `res.header("location")` inside the redirect `try` block so duplicate `Location` headers close the response and notify `observe()`.
+
 ## [0.4.1-beta] - 2026-10-26
 
 ### Added

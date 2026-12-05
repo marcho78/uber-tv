@@ -3611,6 +3611,37 @@ class StreamRedirects(unittest.IsolatedAsyncioTestCase):
             await h.stop()
             net.exchange = real
 
+    async def test_appnet_rejects_non_latin1_headers_and_observes_duplicate_location(self):
+        async def serve(r, w):
+            try:
+                head = await r.readuntil(b"\r\n\r\n")
+            except asyncio.IncompleteReadError:
+                w.close()
+                return
+            if b"/dup" in head:
+                w.write(b"HTTP/1.1 302 Found\r\nLocation: /a\r\nLocation: /b\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            else:
+                w.write(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await w.drain()
+            w.close()
+
+        srv = await asyncio.start_server(serve, "127.0.0.1", 0)
+        base = f"http://127.0.0.1:{srv.sockets[0].getsockname()[1]}"
+        rules = net.Rules([], net.normalize_base(base + "/"))
+        try:
+            with self.assertRaises(net.NetError) as ctx:
+                await net.request(rules, base + "/ok", "GET", {"X-Device": "Fred\u2019s TV"}, None, net.Gate())
+            self.assertEqual(ctx.exception.code, "headers")
+
+            obs = []
+            with self.assertRaises(net.NetError) as ctx2:
+                await net.request(rules, base + "/dup", "GET", None, None, net.Gate(), observe=lambda *a: obs.append(a))
+            self.assertEqual(ctx2.exception.code, "http")
+            self.assertEqual(len(obs), 2, "duplicate Location error hop must invoke observe()")
+            self.assertEqual(obs[1][5], "http")
+        finally:
+            srv.close()
+
 
 if __name__ == "__main__":
     try:
