@@ -1170,7 +1170,8 @@ def claim(raw, now):
                 follow(same, url)              # the address as the guide has it now, whichever way it goes on
             if same and int(r["end"]) > latest:
                 # past that recording's 12 hours: a continuation, from its end (its worker starts it then);
-                # the show is this one's, not the one that can't hold it
+                # extend the running recording to the handoff point so there is no unrecorded gap
+                same["end"] = max(int(same.get("end") or 0), latest)
                 r["start"], r["after"] = latest, same["id"]
                 same.setdefault("then", rid)
                 result = {"ok": False, "error": "early", "after": same["id"]}
